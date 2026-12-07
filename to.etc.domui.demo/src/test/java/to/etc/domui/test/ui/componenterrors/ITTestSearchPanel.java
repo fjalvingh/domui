@@ -2,7 +2,7 @@ package to.etc.domui.test.ui.componenterrors;
 
 import org.junit.Ignore;
 import org.junit.Test;
-import to.etc.domui.webdriver.core.AbstractWebDriverTest;
+import to.etc.domui.playwright.core.AbstractPlaywrightTest;
 import to.etc.domuidemo.pages.test.componenterrors.SearchPanel1TestPage;
 import to.etc.domuidemo.pages.test.componenterrors.SearchPanel2TestPage;
 import to.etc.webapp.ProgrammerErrorException;
@@ -11,7 +11,7 @@ import to.etc.webapp.ProgrammerErrorException;
  * @author <a href="mailto:jal@etc.to">Frits Jalvingh</a>
  * Created on 27-9-17.
  */
-public class ITTestSearchPanel extends AbstractWebDriverTest {
+public class ITTestSearchPanel extends AbstractPlaywrightTest {
 	/**
 	 * Github issue #6: mandatory lookup controls must have clearInput(), and in that case should work correctly.
 	 * @throws Exception

@@ -5,14 +5,14 @@ import org.junit.Assert;
 import org.junit.Before;
 import org.junit.Ignore;
 import org.junit.Test;
-import to.etc.domui.webdriver.core.AbstractWebDriverTest;
+import to.etc.domui.playwright.core.AbstractPlaywrightTest;
 import to.etc.domuidemo.pages.test.componenterrors.LookupInput2TestPage;
 
 /**
  * @author <a href="mailto:jal@etc.to">Frits Jalvingh</a>
  * Created on 25-8-17.
  */
-public class ITTestLookupInput2Layout extends AbstractWebDriverTest {
+public class ITTestLookupInput2Layout extends AbstractPlaywrightTest {
 	public ITTestLookupInput2Layout() {
 	}
 

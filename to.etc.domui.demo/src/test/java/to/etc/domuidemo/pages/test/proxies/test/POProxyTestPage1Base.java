@@ -1,13 +1,13 @@
 package to.etc.domuidemo.pages.test.proxies.test;
 
-import to.etc.domui.webdriver.core.WebDriverConnector;
-import to.etc.domui.webdriver.poproxies.AbstractCpPage;
-import to.etc.domui.webdriver.poproxies.CpButton;
-import to.etc.domui.webdriver.poproxies.CpCheckbox;
-import to.etc.domui.webdriver.poproxies.CpCheckboxButton;
-import to.etc.domui.webdriver.poproxies.CpComboFixed2;
-import to.etc.domui.webdriver.poproxies.CpRadioGroup;
-import to.etc.domui.webdriver.poproxies.CpText2;
+import to.etc.domui.playwright.core.PlaywrightConnector;
+import to.etc.domui.playwright.poproxies.AbstractCpPage;
+import to.etc.domui.playwright.poproxies.CpButton;
+import to.etc.domui.playwright.poproxies.CpCheckbox;
+import to.etc.domui.playwright.poproxies.CpCheckboxButton;
+import to.etc.domui.playwright.poproxies.CpComboFixed2;
+import to.etc.domui.playwright.poproxies.CpRadioGroup;
+import to.etc.domui.playwright.poproxies.CpText2;
 import to.etc.domuidemo.pages.test.proxies.ProxyTestPage1;
 import to.etc.domuidemo.pages.test.proxies.ProxyTestPage1.MyValues;
 
@@ -32,7 +32,7 @@ public class POProxyTestPage1Base extends AbstractCpPage<ProxyTestPage1> {
     private CpText2 m_text2;
 
 
-    public POProxyTestPage1Base(WebDriverConnector connector) {
+    public POProxyTestPage1Base(PlaywrightConnector connector) {
         super(connector, to.etc.domuidemo.pages.test.proxies.ProxyTestPage1.class);
     }
 

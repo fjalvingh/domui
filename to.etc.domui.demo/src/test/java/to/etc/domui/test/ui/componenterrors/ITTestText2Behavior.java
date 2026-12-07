@@ -2,7 +2,7 @@ package to.etc.domui.test.ui.componenterrors;
 
 import org.junit.Assert;
 import org.junit.Test;
-import to.etc.domui.webdriver.core.ScreenInspector;
+import to.etc.domui.playwright.core.ScreenInspector;
 import to.etc.domuidemo.pages.test.componenterrors.Text2LayoutTestPage;
 
 import java.awt.image.BufferedImage;

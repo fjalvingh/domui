@@ -1,7 +1,7 @@
 package to.etc.domuidemo.pages.test.binding;
 
 import org.junit.Test;
-import to.etc.domui.webdriver.core.AbstractWebDriverTest;
+import to.etc.domui.playwright.core.AbstractPlaywrightTest;
 import to.etc.domuidemo.pages.test.binding.binderrors.BindvalidationErrorPage;
 
 
@@ -9,7 +9,7 @@ import to.etc.domuidemo.pages.test.binding.binderrors.BindvalidationErrorPage;
  * @author <a href="mailto:jal@etc.to">Frits Jalvingh</a>
  * Created on 10-11-22.
  */
-final public class ITBindValidationError extends AbstractWebDriverTest {
+final public class ITBindValidationError extends AbstractPlaywrightTest {
 	@Test
 	public void testValidationErrorIsShown() throws Exception {
 		wd().openScreen(BindvalidationErrorPage.class);

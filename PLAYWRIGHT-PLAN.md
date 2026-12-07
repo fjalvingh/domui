@@ -346,6 +346,25 @@ Decision 3 is carried out: no explicit wait is left in the API or in its callers
 
 **Removed:** the unused JUnit category markers in `to.etc.puzzler`. `GroupUsesDatabase` stays, because two tests use it.
 
+## Rename (2026-12-07)
+
+The rename that decision 1 put off. It is a separate PR, with no other code changes.
+
+- **Package:** `to.etc.domui.webdriver.*` becomes `to.etc.domui.playwright.*`, which matches the module name.
+- **Classes:**
+  - `WebDriverConnector` → `PlaywrightConnector`;
+  - `AbstractWebDriverTest`, `AbstractSinglePageWebDriverTest`, `AbstractWebDriverTestBase` → `AbstractPlaywrightTest`, `AbstractSinglePagePlaywrightTest`, `AbstractPlaywrightTestBase`;
+  - `WebDriverCommandBuilder` → `PlaywrightCommandBuilder`;
+  - `cleanupWebDriver()` → `cleanupConnector()`.
+- **Kept:** `wd()` (about 2300 calls), the `Cp*` proxies, and `IWdUrlCalculator`.
+- **The PO generator** (`to.etc.domui.uitest.pogenerator`) writes the new package and connector into the code it generates.
+- **Test properties:**
+  - `webdriver.url`, `.hub`, `.waittimeout` and `.asserttimeout` become `playwright.url`, `playwright.browser`, `playwright.waittimeout` and `playwright.asserttimeout`. `hub` becomes `browser`, because its value is the browser (`chrome[@endpoint]`).
+  - `webdriver.trace` (new in this project) is now `playwright.trace`.
+  - `domui.webdriver.html` becomes `playwright.html`.
+- **Server flag:** `domui.selenium` becomes `domui.browsertest`. It is not `domui.uitest`, which would be confused with the existing `domui.testui` (test mode: test ids and test logins).
+- **Old names:** they still work for now; the connector and `DomApplication` log a deprecation warning. The poms, CI and docs use the new names. **To do:** remove the fallback once local setups have moved, a few months after this is merged.
+
 ## Decisions
 
 Taken 2026-12-07.

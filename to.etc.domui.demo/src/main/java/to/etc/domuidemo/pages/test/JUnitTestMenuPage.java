@@ -34,7 +34,7 @@ public class JUnitTestMenuPage extends MenuPage {
 		panel.add(new HTag(1, "What are these pages about?"));
 		Div ip = new Div("dm-expl");
 		panel.add(ip);
-		ip.add("These pages are used in JUnit and Selenium tests to check whether DomUI works as it should");
+		ip.add("These pages are used in JUnit and Playwright tests to check whether DomUI works as it should");
 
 		addCaption("Data Binding test pages");
 		addLink(BuildOrderPage.class, "Build order should not influence values used by bindings");

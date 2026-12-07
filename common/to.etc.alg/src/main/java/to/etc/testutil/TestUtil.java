@@ -47,7 +47,8 @@ final public class TestUtil {
 				|| System.getProperty("surefire.test.class.path") != null
 				|| System.getProperty("failsafe.test.class.path") != null
 				|| System.getProperty("failsafe.real.class.path") != null
-				|| System.getProperty("domui.selenium") != null
+				|| System.getProperty("domui.browsertest") != null
+				|| System.getProperty("domui.selenium") != null		// The old name of domui.browsertest
 			;
 
 		}

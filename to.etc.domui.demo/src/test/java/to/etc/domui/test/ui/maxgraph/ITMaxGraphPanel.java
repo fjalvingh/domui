@@ -6,8 +6,8 @@ import com.microsoft.playwright.Mouse;
 import com.microsoft.playwright.options.BoundingBox;
 import org.junit.Assert;
 import org.junit.Test;
-import to.etc.domui.webdriver.core.AbstractWebDriverTest;
-import to.etc.domui.webdriver.core.UiKey;
+import to.etc.domui.playwright.core.AbstractPlaywrightTest;
+import to.etc.domui.playwright.core.UiKey;
 import to.etc.domuidemo.pages.components.graph.BasicGraphPage;
 import to.etc.domuidemo.pages.components.graph.ChangingGraphPage;
 import to.etc.domuidemo.pages.components.graph.EditableGraphPage;
@@ -30,7 +30,7 @@ import java.util.regex.Pattern;
  *
  * @author <a href="mailto:jal@etc.to">Frits Jalvingh</a>
  */
-public class ITMaxGraphPanel extends AbstractWebDriverTest {
+public class ITMaxGraphPanel extends AbstractPlaywrightTest {
 	/** Every label in the drawing, in document order. */
 	static private final String LABELS = "//div[contains(@class,'ui-mxgr')]//*[local-name()='text']";
 

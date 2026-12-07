@@ -3,7 +3,7 @@ package to.etc.domuidemo.pages.test.binding;
 import org.junit.Ignore;
 import org.junit.Test;
 import com.microsoft.playwright.Locator;
-import to.etc.domui.webdriver.core.AbstractWebDriverTest;
+import to.etc.domui.playwright.core.AbstractPlaywrightTest;
 import to.etc.domuidemo.pages.test.binding.conversion.BindingConversionTestForm;
 import to.etc.domuidemo.pages.test.binding.order1.BindingTypeForm1;
 import to.etc.domuidemo.pages.test.binding.order1.DoNotBindControlDottedTestPage;
@@ -15,7 +15,7 @@ import to.etc.domuidemo.pages.test.binding.order1.TestBindingOrder1;
  * @author <a href="mailto:jal@etc.to">Frits Jalvingh</a>
  *         Created on 15-3-17.
  */
-final public class ITTestBindingOrder extends AbstractWebDriverTest {
+final public class ITTestBindingOrder extends AbstractPlaywrightTest {
 	/** The selected option of the select with this test id. */
 	private Locator selected(String testid) {
 		return wd().byId(testid).locator("option:checked");

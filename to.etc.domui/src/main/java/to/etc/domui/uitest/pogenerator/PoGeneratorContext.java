@@ -21,7 +21,7 @@ import java.util.Set;
  * Created on 08-12-21.
  */
 public class PoGeneratorContext {
-	static public final RefType WDCONNECTOR = new RefType(IPoProxyGenerator.WEBDRIVERPACKAGE, "WebDriverConnector");
+	static public final RefType WDCONNECTOR = new RefType(IPoProxyGenerator.COREPACKAGE, "PlaywrightConnector");
 
 	static public final RefType URLPAGE = new RefType(UrlPage.class.getPackageName(), UrlPage.class.getSimpleName());
 

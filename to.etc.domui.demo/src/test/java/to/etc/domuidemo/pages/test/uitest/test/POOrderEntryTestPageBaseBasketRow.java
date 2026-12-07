@@ -1,9 +1,9 @@
 package to.etc.domuidemo.pages.test.uitest.test;
 
-import to.etc.domui.webdriver.poproxies.CpDataTable;
-import to.etc.domui.webdriver.poproxies.CpDataTableRowBase;
-import to.etc.domui.webdriver.poproxies.CpDisplaySpan;
-import to.etc.domui.webdriver.poproxies.CpLinkButton;
+import to.etc.domui.playwright.poproxies.CpDataTable;
+import to.etc.domui.playwright.poproxies.CpDataTableRowBase;
+import to.etc.domui.playwright.poproxies.CpDisplaySpan;
+import to.etc.domui.playwright.poproxies.CpLinkButton;
 
 public class POOrderEntryTestPageBaseBasketRow extends CpDataTableRowBase {
     private CpDisplaySpan m_album;

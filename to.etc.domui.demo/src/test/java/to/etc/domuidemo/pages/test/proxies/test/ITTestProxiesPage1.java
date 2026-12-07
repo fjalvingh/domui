@@ -1,14 +1,14 @@
 package to.etc.domuidemo.pages.test.proxies.test;
 
 import org.junit.Test;
-import to.etc.domui.webdriver.core.AbstractWebDriverTest;
+import to.etc.domui.playwright.core.AbstractPlaywrightTest;
 import to.etc.domuidemo.pages.test.proxies.ProxyTestPage1.MyValues;
 
 /**
  * @author <a href="mailto:jal@etc.to">Frits Jalvingh</a>
  * Created on 28-12-21.
  */
-public class ITTestProxiesPage1 extends AbstractWebDriverTest {
+public class ITTestProxiesPage1 extends AbstractPlaywrightTest {
 	@Test
 	public void testText2() throws Exception {
 		POProxyTestPage1 page = new POProxyTestPage1(wd());

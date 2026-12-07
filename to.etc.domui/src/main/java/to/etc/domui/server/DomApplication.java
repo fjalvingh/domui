@@ -263,7 +263,11 @@ public abstract class DomApplication {
 	 */
 	private boolean m_autoFocus = true;
 
-	private boolean m_underSeleniumTest = System.getProperty("domui.selenium") != null;
+	/**
+	 * Set (system property domui.browsertest) when automated browser tests drive this server: it then
+	 * sends no keep-alive or auto-refresh polls, so that a page the test is not acting on is idle.
+	 */
+	private final boolean m_underBrowserTest = isBrowserTestRun();
 
 	/**
 	 * When > 0, this defines that pages are automatically reloaded when changed
@@ -1407,13 +1411,25 @@ public abstract class DomApplication {
 		return m_defaultPollInterval;
 	}
 
+	/**
+	 * True if the system property domui.browsertest is set, or its old name domui.selenium.
+	 */
+	static private boolean isBrowserTestRun() {
+		if(System.getProperty("domui.browsertest") != null)
+			return true;
+		if(System.getProperty("domui.selenium") == null)
+			return false;
+		LOG.warn("The system property domui.selenium is deprecated: use domui.browsertest");
+		return true;
+	}
+
 	synchronized public void setDefaultPollInterval(int defaultPollInterval) {
 		m_defaultPollInterval = defaultPollInterval;
 	}
 
 	public synchronized int calculatePollInterval(boolean pollCallbackRequired) {
 		int pollinterval = Integer.MAX_VALUE;
-		if(!m_underSeleniumTest) {
+		if(!m_underBrowserTest) {
 			if(m_keepAliveInterval > 0)
 				pollinterval = m_keepAliveInterval;
 			if(m_autoRefreshPollInterval > 0 && m_autoRefreshPollInterval < pollinterval)
@@ -2785,7 +2801,7 @@ public abstract class DomApplication {
 
 	/**
 	 * Override this to add specific page {@link HeaderContributor}s to a page when
-	 * we're in UI testing mode (Selenium testing mode).
+	 * we're in UI testing mode.
 	 *
 	 * @since 1.2
 	 */

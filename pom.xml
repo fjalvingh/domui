@@ -1002,12 +1002,12 @@
                 <artifactId>maven-failsafe-plugin</artifactId>
                 <version>2.22.2</version>
 
-                <!-- jal: pass webdriver.url to JUnit tests needing that -->
+                <!-- jal: pass playwright.url to JUnit tests needing that -->
                 <configuration>
                     <systemPropertyVariables>
-                        <webdriver.url>http://localhost:${jetty.http.port}/demo/</webdriver.url>
+                        <playwright.url>http://localhost:${jetty.http.port}/demo/</playwright.url>
                         <domui.testui>true</domui.testui>
-                        <webdriver.hub>chrome</webdriver.hub>
+                        <playwright.browser>chrome</playwright.browser>
                     </systemPropertyVariables>
                     <!-- Skips integration tests if the value of ui.test.skip property is true -->
                     <skipITs>${maven.failsafe.test.skip}</skipITs>

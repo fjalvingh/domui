@@ -49,8 +49,8 @@ public class HomePage extends MenuPage {
 		addLink(AlbumListPage.class, "Find albums");
 		addLink(CdCollection.class, "Tracks for sale");
 
-		addCaption("JUnit/Selenium Test pages");
-		addLink(JUnitTestMenuPage.class, "Index of pages for JUnit/Selenium tests");
+		addCaption("JUnit/Playwright Test pages");
+		addLink(JUnitTestMenuPage.class, "Index of pages for JUnit/Playwright tests");
 
 		addCaption("Detailed examples and wiki page");
 		addLink(ComponentListPage.class, "Component overview page");

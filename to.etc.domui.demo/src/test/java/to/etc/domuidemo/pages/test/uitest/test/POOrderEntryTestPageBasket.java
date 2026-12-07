@@ -1,9 +1,9 @@
 package to.etc.domuidemo.pages.test.uitest.test;
 
 import java.util.function.Supplier;
-import to.etc.domui.webdriver.core.WebDriverConnector;
-import to.etc.domui.webdriver.poproxies.CpDataTable;
-import to.etc.domui.webdriver.poproxies.CpDataTableColumn;
+import to.etc.domui.playwright.core.PlaywrightConnector;
+import to.etc.domui.playwright.poproxies.CpDataTable;
+import to.etc.domui.playwright.poproxies.CpDataTableColumn;
 
 public class POOrderEntryTestPageBasket extends CpDataTable<POOrderEntryTestPageBaseBasketRow> {
     private CpDataTableColumn m_album;
@@ -13,7 +13,7 @@ public class POOrderEntryTestPageBasket extends CpDataTable<POOrderEntryTestPage
     private CpDataTableColumn m_priceEach;
     
     
-    public POOrderEntryTestPageBasket(WebDriverConnector connector, Supplier<String> selectorProvider) {
+    public POOrderEntryTestPageBasket(PlaywrightConnector connector, Supplier<String> selectorProvider) {
         super(connector, selectorProvider);
     }
     

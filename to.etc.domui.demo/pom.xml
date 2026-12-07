@@ -290,14 +290,14 @@
 					<!-- Enable TestUI mode on the server to make the browser tests run. -->
 					<systemProperties>
 						<domui.testui>true</domui.testui>
-						<domui.selenium>true</domui.selenium>
+						<domui.browsertest>true</domui.browsertest>
 
 						<systemProperty>
 							<name>domui.testui</name>
 							<value>true</value>
 						</systemProperty>
 						<systemProperty>
-							<name>domui.selenium</name>
+							<name>domui.browsertest</name>
 							<value>true</value>
 						</systemProperty>
 					</systemProperties>

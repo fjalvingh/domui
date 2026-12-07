@@ -7,9 +7,9 @@ import org.eclipse.jdt.annotation.Nullable;
 import org.junit.Assert;
 import org.junit.Before;
 import to.etc.domui.test.ui.imagehelper.ImageHelper;
-import to.etc.domui.webdriver.core.AbstractSinglePageWebDriverTest;
-import to.etc.domui.webdriver.core.ScreenInspector;
-import to.etc.domui.webdriver.core.WebDriverConnector;
+import to.etc.domui.playwright.core.AbstractSinglePagePlaywrightTest;
+import to.etc.domui.playwright.core.ScreenInspector;
+import to.etc.domui.playwright.core.PlaywrightConnector;
 
 import java.awt.BasicStroke;
 import java.awt.Color;
@@ -30,7 +30,7 @@ import java.util.TreeSet;
  * Created on 12-9-17.
  */
 @NonNullByDefault
-abstract public class AbstractLayoutTest extends AbstractSinglePageWebDriverTest {
+abstract public class AbstractLayoutTest extends AbstractSinglePagePlaywrightTest {
 	/** XPath to the nearest ancestor that is a form label/control pair, from either form layouter. */
 	static private final String PARENT_PAIR_XPATH = "xpath=ancestor::*["
 		+ "contains(concat(' ', normalize-space(@class), ' '), ' ui-f5-pair ')"
@@ -66,7 +66,7 @@ abstract public class AbstractLayoutTest extends AbstractSinglePageWebDriverTest
 	}
 
 	public void checkBaseLine(String testID, String componentInputCSS) throws Exception {
-		WebDriverConnector wd = wd();
+		PlaywrightConnector wd = wd();
 		Locator comp = wd.byId(testID, componentInputCSS);
 		Locator row = getParentPair(comp);
 		if(null == row) {

@@ -1,7 +1,7 @@
 package to.etc.domui.test.ui.binderrors;
 
 import org.junit.Test;
-import to.etc.domui.webdriver.core.AbstractWebDriverTest;
+import to.etc.domui.playwright.core.AbstractPlaywrightTest;
 import to.etc.domuidemo.pages.test.binding.binderrors.BindError1Page;
 import to.etc.domuidemo.pages.test.binding.binderrors.BindError2Page;
 
@@ -10,7 +10,7 @@ import to.etc.domuidemo.pages.test.binding.binderrors.BindError2Page;
  * @author <a href="mailto:jal@etc.to">Frits Jalvingh</a>
  * Created on 3-4-18.
  */
-public class ITBindErrors1  extends AbstractWebDriverTest {
+public class ITBindErrors1  extends AbstractPlaywrightTest {
 	/**
 	 * Test for the following:
 	 *

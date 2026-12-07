@@ -1,6 +1,6 @@
 package to.etc.domui.test.ui.componenterrors;
 
-import to.etc.domui.webdriver.core.ScreenInspector;
+import to.etc.domui.playwright.core.ScreenInspector;
 
 import java.awt.image.BufferedImage;
 

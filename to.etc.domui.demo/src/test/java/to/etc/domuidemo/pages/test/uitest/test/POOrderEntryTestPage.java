@@ -1,7 +1,7 @@
 package to.etc.domuidemo.pages.test.uitest.test;
 
-import to.etc.domui.webdriver.core.WebDriverConnector;
-import to.etc.domui.webdriver.poproxies.CpNodeAsText;
+import to.etc.domui.playwright.core.PlaywrightConnector;
+import to.etc.domui.playwright.poproxies.CpNodeAsText;
 
 /**
  * The page object for OrderEntryTestPage. Everything the generator recognized
@@ -20,14 +20,14 @@ import to.etc.domui.webdriver.poproxies.CpNodeAsText;
 public class POOrderEntryTestPage extends POOrderEntryTestPageBase {
 	private CpNodeAsText m_answer;
 
-	public POOrderEntryTestPage(WebDriverConnector connector) {
+	public POOrderEntryTestPage(PlaywrightConnector connector) {
 		super(connector);
 	}
 
 	public CpNodeAsText answer() {
 		CpNodeAsText answer = m_answer;
 		if(null == answer) {
-			answer = new CpNodeAsText(wd(), () -> WebDriverConnector.getTestIDSelector("answer"));
+			answer = new CpNodeAsText(wd(), () -> PlaywrightConnector.getTestIDSelector("answer"));
 			m_answer = answer;
 		}
 		return answer;

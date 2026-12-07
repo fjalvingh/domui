@@ -242,7 +242,7 @@ public class HtmlFullRenderer extends NodeVisitorBase implements IContributorRen
 			o().writeRaw("WebUI.setHideExpired();");
 		}
 
-		//-- Add the page name as a parameter to the body, so that WebDriver tests can see which page is loaded.
+		//-- Add the page name as a parameter to the body, so that browser tests can see which page is loaded.
 		o().writeRaw("WebUI.definePageName('" + m_page.getBody().getClass().getName() + "');");
 
 		//		int kit = ctx().getApplication().getKeepAliveInterval();

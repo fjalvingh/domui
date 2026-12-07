@@ -13,7 +13,7 @@ import java.util.Objects;
  */
 @SuppressWarnings({"squid:S5443"})
 public class PageObjectGenerator {
-	static public final String PROXYPACKAGE = "to.etc.domui.webdriver.poproxies";
+	static public final String PROXYPACKAGE = "to.etc.domui.playwright.poproxies";
 
 	private final PoGeneratorContext m_context;
 

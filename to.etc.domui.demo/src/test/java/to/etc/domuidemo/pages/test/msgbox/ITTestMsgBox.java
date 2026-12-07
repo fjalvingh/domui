@@ -2,7 +2,7 @@ package to.etc.domuidemo.pages.test.msgbox;
 
 import org.junit.Assert;
 import org.junit.Test;
-import to.etc.domui.webdriver.core.AbstractWebDriverTest;
+import to.etc.domui.playwright.core.AbstractPlaywrightTest;
 
 /**
  * This tests several things around MsgBox2.
@@ -10,7 +10,7 @@ import to.etc.domui.webdriver.core.AbstractWebDriverTest;
  * @author <a href="mailto:jal@etc.to">Frits Jalvingh</a>
  * Created on 07-03-23.
  */
-public class ITTestMsgBox extends AbstractWebDriverTest {
+public class ITTestMsgBox extends AbstractPlaywrightTest {
 	/**
 	 * No scroll bar on a simple auto-resize input with a text control.
 	 */

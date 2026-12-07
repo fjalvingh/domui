@@ -1,11 +1,11 @@
 package to.etc.domuidemo.pages.test.uitest.test;
 
 import javax.annotation.processing.Generated;
-import to.etc.domui.webdriver.core.WebDriverConnector;
-import to.etc.domui.webdriver.poproxies.AbstractCpPage;
-import to.etc.domui.webdriver.poproxies.CpButton;
-import to.etc.domui.webdriver.poproxies.CpComboFixed2;
-import to.etc.domui.webdriver.poproxies.CpText2;
+import to.etc.domui.playwright.core.PlaywrightConnector;
+import to.etc.domui.playwright.poproxies.AbstractCpPage;
+import to.etc.domui.playwright.poproxies.CpButton;
+import to.etc.domui.playwright.poproxies.CpComboFixed2;
+import to.etc.domui.playwright.poproxies.CpText2;
 import to.etc.domuidemo.pages.test.uitest.OrderEntryTestPage;
 
 @Generated("Generated on Sun Sep 06 12:13:35 CEST 2026")
@@ -23,7 +23,7 @@ public class POOrderEntryTestPageBase extends AbstractCpPage<OrderEntryTestPage>
     private CpButton m_sibReloadThePageFully;
     
     
-    public POOrderEntryTestPageBase(WebDriverConnector connector) {
+    public POOrderEntryTestPageBase(PlaywrightConnector connector) {
         super(connector, to.etc.domuidemo.pages.test.uitest.OrderEntryTestPage.class);
     }
     

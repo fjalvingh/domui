@@ -1,7 +1,7 @@
 package to.etc.domuidemo.pages.test.uitest.test;
 
 import org.junit.Test;
-import to.etc.domui.webdriver.core.AbstractWebDriverTest;
+import to.etc.domui.playwright.core.AbstractPlaywrightTest;
 
 /**
  * The order entry page, tested through its page object: the test says what it
@@ -10,7 +10,7 @@ import to.etc.domui.webdriver.core.AbstractWebDriverTest;
  *
  * @author <a href="mailto:jal@etc.to">Frits Jalvingh</a>
  */
-public class ITOrderEntryPageObject extends AbstractWebDriverTest {
+public class ITOrderEntryPageObject extends AbstractPlaywrightTest {
 	@Test
 	public void orderingSaysWhatWasOrdered() throws Exception {
 		POOrderEntryTestPage page = new POOrderEntryTestPage(wd());

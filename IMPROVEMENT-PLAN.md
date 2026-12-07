@@ -77,8 +77,8 @@ Demo application (`to.etc.domui.demo`):
 - Its page tree is under `to.etc.domui.demo/src/main/java/to/etc/domuidemo/pages`.
 - Three entry points: `HomePage` -> `ComponentListPage` (component overview, now
   grouped exactly like the documentation), `TutorialListPage` (the walkthrough) and
-  `JUnitTestMenuPage` (Selenium/JUnit fixture pages).
-- The JUnit/Selenium fixture pages under `pages/test/**` are part of the same
+  `JUnitTestMenuPage` (Playwright/JUnit fixture pages).
+- The JUnit/Playwright fixture pages under `pages/test/**` are part of the same
   navigable application **on purpose**: they test the framework and they are the
   worked examples the testing documentation is written around (decided
   2026-09-06; see the log). New fixtures go there too.
@@ -224,7 +224,7 @@ it. Everything else on this list is a question for the user, not a deletion.
       as a limitation. Bring the JPA executor back, then say so on that page and
       in `70-implementation-details/qcriteria`, whose "What is not implemented"
       section states it now.
-- [ ] **The Selenium baseline layout tests are all `@Ignore`d.** Every test in
+- [ ] **The baseline layout tests are all `@Ignore`d.** Every test in
       `ITTestForm4Layout` and `ITTestText2Layout`, and the three
       `labelMustBeAligned*` of `ITTestLookupInput2Layout`, carry
       `@Ignore("While redesigning")`. They compare the baseline of a label with

@@ -971,7 +971,7 @@ abstract public class NodeBase extends CssBase implements INodeErrorDelegate {
 	/*----------- Test IDs -------------*/
 
 	/**
-	 * When set this causes a "testid" attribute to be rendered on the node. This ID can then be used for selenium tests et al.
+	 * When set this causes a "testid" attribute to be rendered on the node. This ID can then be used for browser tests et al.
 	 */
 	public String getTestID() {
 		return m_testID;

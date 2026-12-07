@@ -2,8 +2,8 @@ package to.etc.domui.test.ui.componenterrors;
 
 import org.junit.Assert;
 import org.junit.Test;
-import to.etc.domui.webdriver.core.AbstractWebDriverTest;
-import to.etc.domui.webdriver.core.ScreenInspector;
+import to.etc.domui.playwright.core.AbstractPlaywrightTest;
+import to.etc.domui.playwright.core.ScreenInspector;
 import to.etc.domuidemo.pages.test.componenterrors.LookupInput2TestPage;
 
 import java.awt.image.BufferedImage;
@@ -12,7 +12,7 @@ import java.awt.image.BufferedImage;
  * @author <a href="mailto:jal@etc.to">Frits Jalvingh</a>
  * Created on 25-8-17.
  */
-public class ITTestLookupInput2 extends AbstractWebDriverTest {
+public class ITTestLookupInput2 extends AbstractPlaywrightTest {
 	/**
 	 * The page contains a mandatory LookupInput2. The 1st one with a text, the second without,
 	 * plus a validate button to check data.
