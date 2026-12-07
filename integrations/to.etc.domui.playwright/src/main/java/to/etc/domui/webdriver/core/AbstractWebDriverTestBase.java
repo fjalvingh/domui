@@ -75,6 +75,17 @@ abstract public class AbstractWebDriverTestBase {
 		allureAttachment(FileTool.readFileAsByteArray(out), description);
 	}
 
+	/**
+	 * Saves the Playwright trace of this test inside the test report directory, if one is being
+	 * recorded (test property webdriver.trace).
+	 */
+	public void saveTrace() {
+		String reportName = getClass().getSimpleName() + "_" + m_testName.getMethodName() + "-trace.zip";
+		File out = new File(findTestReportDir(), reportName);
+		if(wd().saveTrace(out.toPath()))
+			System.out.println("trace saved as " + out.getAbsolutePath());
+	}
+
 	public File findTestReportDir() {
 		File f = new File("target/failsafe-reports");
 		if(f.exists() && f.isDirectory())

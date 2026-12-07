@@ -326,6 +326,26 @@ Decision 3 is carried out: no explicit wait is left in the API or in its callers
 
 **Still open:** the `Thread.sleep(100)` polls for the 2FA code file in `AbstractUITest` and `AbstractLoginUITest`. They wait for a file the server writes, not for the page, so they are outside this cleanup.
 
+## Before the PR: failure output, CI and speed (2026-12-07)
+
+**Trace on failure.** `WebDriverConnector` records a Playwright trace (screenshots and DOM snapshots) of every test's browser context. `JUnitTestCompletedRule` saves it as `<Class>_<method>-trace.zip` next to the failure screenshot; a passing test's trace is discarded when its context is reset.
+
+- The test property `webdriver.trace` is `failure` (the default) or `off`.
+- Cost: about 12% test time. Measured: demo 28.1 → 31.6 s; `ITDefDetailPage` 1.21 → 1.35 s per test.
+- Verified with a deliberately broken demo test: the trace was saved (490 KB) next to the screenshot.
+
+**CI:**
+
+- Both workflows upload the failure screenshots and traces as the `ui-test-failures` artifact (7 days). The Portal's `full_build.yml` uploaded nothing before. It also uploads mgmtweb's `target/test-screenshots` (the end-of-test "issue-detected" screenshots).
+- DomUI's `build.yml` caches `~/.cache/ms-playwright`, keyed on the root pom (which holds the Playwright version).
+
+**`ITDefDetailPage` speed.** `addComment_onlySkarpUserCanSetPrivateType` tested an absent radio button by trying to click it and catching the failure. So every run waited out the 30 s action timeout: 92 s of the class's 277 s. It now asserts `expectButton(PRIVATE).hasCount(0)`.
+
+- The rest is about 1.2 s per test: a new browser context, a page load and test data. Logging in costs nothing, because the signature goes in the URL.
+- Sharing contexts between tests would give up their isolation, so that is left as it is.
+
+**Removed:** the unused JUnit category markers in `to.etc.puzzler`. `GroupUsesDatabase` stays, because two tests use it.
+
 ## Decisions
 
 Taken 2026-12-07.

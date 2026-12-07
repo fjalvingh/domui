@@ -9,6 +9,7 @@ import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Page;
 import com.microsoft.playwright.Playwright;
 import com.microsoft.playwright.TimeoutError;
+import com.microsoft.playwright.Tracing;
 import com.microsoft.playwright.assertions.LocatorAssertions;
 import com.microsoft.playwright.assertions.PlaywrightAssertions;
 import com.microsoft.playwright.impl.driver.Driver;
@@ -37,6 +38,7 @@ import javax.imageio.ImageIO;
 import java.io.ByteArrayInputStream;
 import java.io.File;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Path;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
@@ -124,8 +126,14 @@ final public class WebDriverConnector {
 
 	private final int m_waitTimeoutMillis;
 
+	/** When set every test's browser context is traced, so that the trace of a failed test can be saved. */
+	private final boolean m_traceTests;
+
 	@Nullable
 	private BrowserContext m_context;
+
+	/** True while the current context records a trace that has not been saved or discarded yet. */
+	private boolean m_tracing;
 
 	@Nullable
 	private Page m_page;
@@ -151,13 +159,14 @@ final public class WebDriverConnector {
 	@Nullable
 	private IWdUrlCalculator m_openScreenUrlCalculator;
 
-	private WebDriverConnector(Playwright playwright, Browser browser, BrowserModel browserModel, String applicationURL, Locale locale, int waitTimeoutMillis) {
+	private WebDriverConnector(Playwright playwright, Browser browser, BrowserModel browserModel, String applicationURL, Locale locale, int waitTimeoutMillis, boolean traceTests) {
 		m_playwright = playwright;
 		m_browser = browser;
 		m_browserModel = browserModel;
 		m_applicationURL = applicationURL;
 		m_locale = locale;
 		m_waitTimeoutMillis = waitTimeoutMillis;
+		m_traceTests = traceTests;
 	}
 
 	/**
@@ -190,6 +199,7 @@ final public class WebDriverConnector {
 		Locale locale = null == forceLocale ? Locale.US : Locale.forLanguageTag(forceLocale);
 		int waitTimeoutMillis = readSeconds(p, "webdriver.waittimeout", 30) * 1000;
 		PlaywrightAssertions.setDefaultAssertionTimeout(readSeconds(p, "webdriver.asserttimeout", 15) * 1000.0);
+		boolean traceTests = readTraceTests(p);
 
 		if(null == endpoint)
 			installBrowser(browserModel);
@@ -205,7 +215,7 @@ final public class WebDriverConnector {
 			}
 			LOG.info("Playwright: using " + browserType.name() + " " + browser.version() + (null == endpoint ? "" : " at " + endpoint) + ", locale " + locale.toLanguageTag());
 
-			wd = new WebDriverConnector(playwright, browser, browserModel, appURL, locale, waitTimeoutMillis);
+			wd = new WebDriverConnector(playwright, browser, browserModel, appURL, locale, waitTimeoutMillis, traceTests);
 		} catch(RuntimeException x) {
 			playwright.close();
 			throw x;
@@ -255,6 +265,22 @@ final public class WebDriverConnector {
 	}
 
 	/**
+	 * The test property webdriver.trace: "failure" (the default) records a Playwright trace of
+	 * every test and keeps it when the test fails; "off" records nothing.
+	 */
+	static private boolean readTraceTests(TestProperties p) {
+		String value = Objects.requireNonNull(p.getProperty("webdriver.trace", "failure")).trim();
+		switch(value) {
+			default:
+				throw new IllegalArgumentException("The test property webdriver.trace must be 'failure' or 'off', not '" + value + "'");
+			case "failure":
+				return true;
+			case "off":
+				return false;
+		}
+	}
+
+	/**
 	 * Registers a JVM exit handler that closes all Playwright instances, which ends their browsers.
 	 */
 	static synchronized private void registerExitHandler() {
@@ -288,6 +314,10 @@ final public class WebDriverConnector {
 		m_context = null;
 		m_page = null;
 		if(null != context) {
+			if(m_tracing) {
+				m_tracing = false;
+				context.tracing().stop();				// Discards the trace of a test that did not fail
+			}
 			context.close();
 		}
 		m_lastTestClass = null;
@@ -312,6 +342,10 @@ final public class WebDriverConnector {
 				.setViewportSize(m_viewportWidth, m_viewportHeight));
 			context.setDefaultTimeout(m_waitTimeoutMillis);
 			context.onDialog(this::handleDialog);
+			if(m_traceTests) {
+				context.tracing().start(new Tracing.StartOptions().setScreenshots(true).setSnapshots(true));
+				m_tracing = true;
+			}
 			page = context.newPage();
 			m_context = context;
 			m_page = page;
@@ -813,6 +847,22 @@ final public class WebDriverConnector {
 	 */
 	public void screenshot(File screenshotFile) {
 		page().screenshot(new Page.ScreenshotOptions().setPath(screenshotFile.toPath()));
+	}
+
+	/**
+	 * Saves the Playwright trace of the current test, if it is being recorded (test property
+	 * webdriver.trace), and stops recording. Open it with {@code playwright show-trace}, or at
+	 * trace.playwright.dev.
+	 *
+	 * @return true if a trace was saved.
+	 */
+	public boolean saveTrace(Path traceFile) {
+		BrowserContext context = m_context;
+		if(null == context || !m_tracing)
+			return false;
+		m_tracing = false;
+		context.tracing().stop(new Tracing.StopOptions().setPath(traceFile));
+		return true;
 	}
 
 	/**

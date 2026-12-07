@@ -4,8 +4,8 @@ import org.junit.rules.TestWatcher;
 import org.junit.runner.Description;
 
 /**
- * This rule causes a screenshot to be written to test output when a
- * test fails. It also calls a specific method to close resources
+ * This rule causes a screenshot, and the Playwright trace if one is
+ * recorded, to be written to test output when a test fails. It also calls a specific method to close resources
  * after the rule has executed.
  *
  * @author <a href="mailto:jal@etc.to">Frits Jalvingh</a>
@@ -22,18 +22,36 @@ public class JUnitTestCompletedRule extends TestWatcher {
 	protected void failed(Throwable e, Description description) {
 		try {
 			if(m_testBase.wd().hasPage()) {
-				m_testBase.snapshot("Screen after test failure");
-				if(System.getProperty("domui.webdriver.html") != null) {
-					System.err.println("---- HTML ----");
-					System.err.println(m_testBase.wd().page().content());
-					System.err.println("---- /HTML ----");
-				}
+				saveFailureState();
 			}
-		} catch(Exception x) {
-			//-- The test failed already; failing to describe how must not hide that failure.
-			System.err.println("Failed to save the screen of the failed test: " + x);
 		} finally {
 			m_testBase.internalClosePerTestResources();
+		}
+	}
+
+	/**
+	 * Saves what there is to see of the failure. The test failed already: failing to save
+	 * one of these must neither hide that failure nor stop the others from being saved.
+	 */
+	private void saveFailureState() {
+		try {
+			m_testBase.snapshot("Screen after test failure");
+		} catch(Exception x) {
+			System.err.println("Failed to save the screen of the failed test: " + x);
+		}
+		try {
+			m_testBase.saveTrace();
+		} catch(Exception x) {
+			System.err.println("Failed to save the trace of the failed test: " + x);
+		}
+		if(System.getProperty("domui.webdriver.html") != null) {
+			try {
+				System.err.println("---- HTML ----");
+				System.err.println(m_testBase.wd().page().content());
+				System.err.println("---- /HTML ----");
+			} catch(Exception x) {
+				System.err.println("Failed to get the HTML of the failed test: " + x);
+			}
 		}
 	}
 
