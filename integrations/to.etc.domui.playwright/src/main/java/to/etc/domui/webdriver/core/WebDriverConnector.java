@@ -11,6 +11,7 @@ import com.microsoft.playwright.Playwright;
 import com.microsoft.playwright.TimeoutError;
 import com.microsoft.playwright.assertions.LocatorAssertions;
 import com.microsoft.playwright.assertions.PlaywrightAssertions;
+import com.microsoft.playwright.impl.driver.Driver;
 import com.microsoft.playwright.options.KeyboardModifier;
 import com.microsoft.playwright.options.SelectOption;
 import com.microsoft.playwright.options.WaitForSelectorState;
@@ -36,13 +37,16 @@ import to.etc.webapp.testsupport.TestProperties;
 import javax.imageio.ImageIO;
 import java.io.ByteArrayInputStream;
 import java.io.File;
+import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import java.util.TreeMap;
+import java.util.TreeSet;
 import java.util.function.Predicate;
 
 /**
@@ -95,6 +99,14 @@ final public class WebDriverConnector {
 	static private final List<WebDriverConnector> m_connectorList = new ArrayList<>();
 
 	static private final ThreadLocal<WebDriverConnector> m_threadConnector = new ThreadLocal<>();
+
+	static private final String SKIP_BROWSER_DOWNLOAD = "PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD";
+
+	/** Playwright never downloads browsers by itself: see {@link #installBrowser(BrowserModel)}. */
+	static private final Map<String, String> PLAYWRIGHT_ENV = Map.of(SKIP_BROWSER_DOWNLOAD, "1");
+
+	/** The browsers installed (or found installed) by this JVM. */
+	static private final Set<String> m_installedBrowsers = new TreeSet<>();
 
 	static private boolean m_jvmExitHandlerRegistered;
 
@@ -180,7 +192,9 @@ final public class WebDriverConnector {
 		int waitTimeoutMillis = readSeconds(p, "webdriver.waittimeout", 30) * 1000;
 		PlaywrightAssertions.setDefaultAssertionTimeout(readSeconds(p, "webdriver.asserttimeout", 15) * 1000.0);
 
-		Playwright playwright = Playwright.create();
+		if(null == endpoint)
+			installBrowser(browserModel);
+		Playwright playwright = Playwright.create(new Playwright.CreateOptions().setEnv(PLAYWRIGHT_ENV));
 		try {
 			playwright.selectors().setTestIdAttribute(TESTID_ATTRIBUTE);
 			BrowserType browserType = browserModel.getBrowserType(playwright);
@@ -202,6 +216,34 @@ final public class WebDriverConnector {
 		}
 		m_threadConnector.set(wd);
 		return wd;
+	}
+
+	/**
+	 * Installs the browser that the tests use, if it is not installed yet. By itself Playwright
+	 * downloads <i>all</i> its browsers on first use, and its installer writes its progress to the
+	 * stdout of the test JVM, which Surefire and Failsafe use to talk to that JVM. So Playwright
+	 * is started with its download switched off ({@link #PLAYWRIGHT_ENV}), and this runs the
+	 * installer the way Playwright's own CLI does, for the one browser, with its output captured.
+	 * Setting PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD in the environment skips this, for a machine
+	 * where the browser is installed some other way.
+	 */
+	static synchronized private void installBrowser(BrowserModel model) throws Exception {
+		String name = model.getInstallName();
+		if(null != System.getenv(SKIP_BROWSER_DOWNLOAD) || !m_installedBrowsers.add(name))
+			return;
+
+		Driver driver = Driver.ensureDriverInstalled(PLAYWRIGHT_ENV, Boolean.FALSE);
+		ProcessBuilder pb = driver.createProcessBuilder();
+		pb.command().add("install");
+		pb.command().add(name);
+		pb.redirectErrorStream(true);
+		Process process = pb.start();
+		String output = new String(process.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
+		int exitCode = process.waitFor();
+		if(exitCode != 0)
+			throw new IllegalStateException("Installing the Playwright browser '" + name + "' failed with exit code " + exitCode + ":\n" + output);
+		if(!output.isBlank())
+			LOG.info("Playwright: installed browser " + name);
 	}
 
 	static private int readSeconds(TestProperties p, String name, int defaultSeconds) {
@@ -345,8 +387,22 @@ final public class WebDriverConnector {
 	 * Executes the action, then waits for DomUI to have received a response from the server.
 	 */
 	public void waitAnswer(IExecute action) throws Exception {
-		Object replyId = page().evaluate("() => WebUI.getReplyId()");
+		Object replyId = replyId();
 		action.execute();
+		waitForReplyAfter(replyId);
+	}
+
+	/**
+	 * DomUI's count of the responses it has handled.
+	 */
+	private Object replyId() {
+		return page().evaluate("() => WebUI.getReplyId()");
+	}
+
+	/**
+	 * Wait until DomUI has handled a response after the one counted by {@link #replyId()}.
+	 */
+	private void waitForReplyAfter(Object replyId) {
 		page().waitForFunction("before => { try { return WebUI.getReplyId() !== before; } catch(x) { return false; } }", replyId,
 			new Page.WaitForFunctionOptions().setTimeout(10_000));
 	}
@@ -459,8 +515,15 @@ final public class WebDriverConnector {
 	 * Replace the content of an input by typing the text, the way a user does: key by key,
 	 * so that DomUI's keyboard handling (input filters, typeahead) sees every key. A tab or
 	 * newline in the text presses the Tab or Enter key. After the text the keys are pressed.
+	 * <p>
+	 * An input with an onLookupTyping listener sends what was typed only after the user stops
+	 * typing for a while, in a request that does not block the screen, so {@link #waitForIdle()}
+	 * does not see it. For such an input this waits for the response to that request.
 	 */
 	public void type(Locator locator, String text, UiKey... thenPress) {
+		Object replyId = null;
+		if(!text.isEmpty() && hasLookupTyping(locator))
+			replyId = replyId();
 		locator.clear();
 		StringBuilder sb = new StringBuilder();
 		for(int i = 0; i < text.length(); i++) {
@@ -475,7 +538,17 @@ final public class WebDriverConnector {
 		typeChunk(locator, sb);
 		for(UiKey key : thenPress)
 			locator.press(key.getPlaywrightName());
+		if(null != replyId)
+			waitForReplyAfter(replyId);
 		waitForIdle();
+	}
+
+	/**
+	 * True when DomUI sends what is typed in this input to an onLookupTyping listener.
+	 */
+	static private boolean hasLookupTyping(Locator input) {
+		String onKeyUp = input.getAttribute("onkeyup");
+		return null != onKeyUp && onKeyUp.contains("scheduleOnLookupTypingEvent");
 	}
 
 	static private void typeChunk(Locator locator, StringBuilder sb) {
@@ -869,14 +942,18 @@ final public class WebDriverConnector {
 	 */
 	public WebDriverConnector waitScreen(Class<? extends UrlPage> clz) {
 		locator(pageBodySelector(clz)).waitFor(new Locator.WaitForOptions().setState(WaitForSelectorState.ATTACHED));
+		waitForIdle();
 		return this;
 	}
 
 	/**
-	 * Wait for the specified DomUI screen to be replaced by some other screen.
+	 * Wait for the specified DomUI screen to be replaced by some other screen, and for that
+	 * screen to be there: the old screen's body disappears before the new one is rendered.
 	 */
 	public WebDriverConnector waitScreenNotPresent(Class<? extends UrlPage> clz) {
 		locator(pageBodySelector(clz)).waitFor(new Locator.WaitForOptions().setState(WaitForSelectorState.DETACHED));
+		locator(DOMUI_BODY_SELECTOR).first().waitFor(new Locator.WaitForOptions().setState(WaitForSelectorState.ATTACHED));
+		waitForIdle();
 		return this;
 	}
 

@@ -35,6 +35,24 @@ public enum BrowserModel {
 		return m_headless;
 	}
 
+	/**
+	 * The name of this browser for Playwright's installer ({@code playwright install <name>}).
+	 */
+	public String getInstallName() {
+		switch(this) {
+			default:
+				throw new IllegalStateException("Unhandled browser model " + this);
+			case CHROMIUM:
+			case CHROMIUM_HEADED:
+				return "chromium";
+			case FIREFOX:
+			case FIREFOX_HEADED:
+				return "firefox";
+			case WEBKIT:
+				return "webkit";
+		}
+	}
+
 	public BrowserType getBrowserType(Playwright playwright) {
 		switch(this) {
 			default:

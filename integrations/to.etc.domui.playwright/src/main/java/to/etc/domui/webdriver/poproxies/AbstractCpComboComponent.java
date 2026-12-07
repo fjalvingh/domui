@@ -89,9 +89,13 @@ public class AbstractCpComboComponent extends AbstractCpInputControl<String> imp
 		return list;
 	}
 
+	/**
+	 * The select: the component's element itself when the selector points at the select,
+	 * else the select inside it. Page objects use both forms.
+	 */
 	@Override
-	protected String getInputSelectorCss() {
-		return selectorCss("select");
+	public Locator inputLocator() {
+		return locator().locator("xpath=descendant-or-self::select");
 	}
 
 	@NonNullByDefault

@@ -234,13 +234,13 @@ The demo tests no longer use them, except `waitForIdle` and `waitAnswer`, which 
 
 **CI changes needed** (not done yet; they belong with step 3):
 
-1. **Install only Chromium, before the tests.** By default `Playwright.create()` downloads **all** browsers on first use: chromium, its headless shell, firefox and webkit, about 1.3 GB. It does this inside the test fork, and its progress output corrupts Surefire's stdout channel ("Corrupted STDOUT by directly writing to native stream"). Add a step that runs `mvn exec:java -e -Dexec.mainClass=com.microsoft.playwright.CLI -Dexec.args="install --with-deps chromium"`, and run the tests with `PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1`, so that a missing browser fails clearly instead of starting a download.
-2. **Cache the browser.** Cache `~/.cache/ms-playwright`, keyed on the Playwright version.
-3. **Where:**
-   - DomUI's `.github/workflows/build.yml`: this job runs the demo ITs.
-   - The Portal's `full_build.yml` on the self-hosted `uitest` runner: install once per Playwright version.
-   - `create-test6.yml` for the `RT*` tests.
-4. **Failed-test output:** upload the failure screenshots (`target/failsafe-reports/*.png`) as artifacts. Upload traces too, if tracing is added later.
+1. **Browser install: solved in DomUI, no CI step needed.** By default `Playwright.create()` downloads **all** browsers on first use: chromium, its headless shell, firefox and webkit, about 1.3 GB. It does this inside the test fork, and its progress output corrupts Surefire's stdout channel ("Corrupted STDOUT by directly writing to native stream"). `WebDriverConnector` now does what Playwright's CLI does itself: it starts Playwright with `PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1` and runs `install <browser>` for the one browser `webdriver.hub` asks for, with the output captured.
+   - Verified with an empty cache: only chromium, its headless shell and ffmpeg (about 700 MB) are installed, and Surefire no longer warns.
+   - A machine that installs the browser another way sets `PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD` in the environment, and the test then uses what is there.
+   - A new runner may need the OS libraries Chromium needs (`playwright install-deps chromium`, which needs root). The self-hosted `uitest` runner already runs Chrome, so it probably has them.
+2. **Cache the browser on GitHub-hosted runners.** DomUI's `.github/workflows/build.yml` runs the demo ITs on `ubuntu-latest`, which starts empty every time. Cache `~/.cache/ms-playwright`, keyed on the Playwright version; otherwise each build downloads about 700 MB. The self-hosted `uitest` runner keeps its home directory, so there the download happens once per Playwright version (`full_build.yml`, and `create-test6.yml` for the `RT*` tests).
+3. **Screenshot location:** `AbstractUITest` writes its end-of-test screenshots to `target/test-screenshots`; the failure rule writes them to `target/failsafe-reports`.
+4. **Failed-test output:** upload the screenshots (`ui/mgmtweb/target/failsafe-reports/*.png`, `ui/mgmtweb/target/test-screenshots/`) as artifacts of `full_build.yml`; today a failure there leaves nothing to look at. Upload traces too, if tracing is added later.
 
 **Open issue: Jetty stopped once.**
 
@@ -251,6 +251,53 @@ The demo tests no longer use them, except `waitForIdle` and `waitAnswer`, which 
   - look for concurrent builds;
   - get a thread dump or a `-X` log of the Maven JVM around the stop;
   - consider giving `jetty.http.port` and `jetty.http.stopport` free per-build values (for example via `build-helper:reserve-network-port`).
+
+## Step 3 result (2026-12-07)
+
+**Portal poms:**
+
+- The root pom manages `to.etc.domui.playwright` instead of `to.etc.domui.selenium`, and gson goes from 2.9.0 to 2.15.0, which Playwright needs. gson 2.15.0 brings `error_prone_annotations` 2.50.0, which conflicts with log4j's 2.38.0; it is excluded on the managed gson entry, the same way the root pom already excludes it twice. The whole reactor passes the convergence check.
+- The dependency is removed from `portalcore`, `ui/sharedui` and `ui/mgmtui`, which never used it. In `ui/mgmtweb` it is now test scope, so Playwright (and before it, Selenium) is no longer packed into the WAR.
+
+**mgmtweb tests:** all 39 files with Selenium code are ported:
+
+- `WebElement` became `Locator`, and the cached-element fields are gone.
+- Actions go through the connector. Assertions on what the page shows use `expect()`.
+- Frame switching is gone: `PODefCommentEditor.commentText()` is a locator inside the iframe.
+- `AceEditorHelper` works on a `Locator`.
+- `AbstractUITest` reports the dialogs recorded during a test instead of probing for open alerts.
+
+**DomUI changes this step needed:**
+
+- **Lookup typing:** an input with an onLookupTyping listener (for example `PasswordComponent`) sends what was typed 500 ms after the last key, in a request with `global: false`. That request never shows the busy overlay, so `waitForIdle()` cannot see it. `type()` now recognises such an input by its `onkeyup` handler and waits for DomUI's reply counter. Under Selenium every test had to remember `waitAnswer()` for this.
+- **Screen waits:** `waitScreenNotPresent()` returned as soon as the old screen's body was gone, before the new screen existed. It now also waits for the new DomUI body and for idle, and `waitScreen()` waits for idle.
+- **Combos:** combo proxies find their `<select>` both when the selector points at the select and when it points at a container (`descendant-or-self::select`). Several page objects pointed at the select itself and only worked through the removed `getSelect()`.
+- **Browser install:** see the CI section below.
+
+**What the Selenium tests silently skipped:** these surfaced because Playwright waits for an element to be actionable, where Selenium did nothing.
+
+- `ITProcessLevelEditPage` filtered on an `active` combo that the page no longer has. `setValue` found no options and did nothing. The line is removed.
+- `ITOrganisationManagement` typed into the `shortName` input, which is read-only without the `ORG_ORGANISATION_SHORTNAME` right. `sendKeys` did nothing. The lines are removed.
+
+**Strict-locator findings:**
+
+- `.ui-lui-selected-ro` (organisation and office), now scoped by the test id.
+- `.ptl-password-error-msg`, with one div per suggestion; it now uses the container `pass_message`.
+- The comment reply button: random definitions collect comments from earlier runs, so the button is now scoped to the comment the test created.
+- A comment's text located with `//div[contains(text(),…)]`: the editor may wrap the text, so it now uses `getByText`.
+
+**Test results:**
+
+- **First full mgmtweb run:** 482 tests, 12 failures, 4 errors, 87 skipped. The local `fw_junit` database had to be recreated first, because it carried a migration from another branch.
+- **After the fixes above:** 482 tests, **0 failures, 0 errors**, 83 skipped (self-skipping tests that depend on the random test data), in 10 minutes.
+- **DomUI demo after the DomUI changes of this step:** 76 tests, 0 failures, 17 ignored.
+
+**Still open for step 3:**
+
+- The CI changes listed above.
+- Review and commit.
+
+Then the end-of-project cleanup: remove the deprecated waits and convert their callers. Still to go: mgmtweb's 181 `waitTillPresent` and 233 `waitAnswer` calls.
 
 ## Decisions
 
