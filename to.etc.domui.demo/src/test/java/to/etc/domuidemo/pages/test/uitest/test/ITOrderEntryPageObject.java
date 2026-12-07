@@ -1,6 +1,5 @@
 package to.etc.domuidemo.pages.test.uitest.test;
 
-import org.junit.Assert;
 import org.junit.Test;
 import to.etc.domui.webdriver.core.AbstractWebDriverTest;
 
@@ -22,7 +21,7 @@ public class ITOrderEntryPageObject extends AbstractWebDriverTest {
 		page.copies().setValue("2");
 		page.order("Revolver");
 
-		Assert.assertEquals("Ozymandias ordered 2 x Revolver, Express, total 34.95", page.answer().getText());
+		page.answer().expect().hasText("Ozymandias ordered 2 x Revolver, Express, total 34.95");
 	}
 
 	@Test
@@ -30,9 +29,9 @@ public class ITOrderEntryPageObject extends AbstractWebDriverTest {
 		POOrderEntryTestPage page = new POOrderEntryTestPage(wd());
 		page.open();
 
-		Assert.assertEquals(3, page.basket().getVisibleRowCount());
-		Assert.assertEquals("Rubber Soul", page.basket().row(0).album().getText());
-		Assert.assertEquals("14.95", page.basket().row(0).priceEach().getText());
+		page.basket().expectRows().hasCount(3);
+		page.basket().row(0).album().expect().hasText("Rubber Soul");
+		page.basket().row(0).priceEach().expect().hasText("14.95");
 	}
 
 	@Test
@@ -42,6 +41,6 @@ public class ITOrderEntryPageObject extends AbstractWebDriverTest {
 
 		page.order("Revolver");
 
-		Assert.assertEquals("Nothing ordered yet", page.answer().getText());
+		page.answer().expect().hasText("Nothing ordered yet");
 	}
 }

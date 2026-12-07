@@ -1,7 +1,6 @@
 package to.etc.domui.test.ui.binderrors;
 
 import org.junit.Test;
-import org.openqa.selenium.By;
 import to.etc.domui.webdriver.core.AbstractWebDriverTest;
 import to.etc.domuidemo.pages.test.binding.binderrors.BindError1Page;
 import to.etc.domuidemo.pages.test.binding.binderrors.BindError2Page;
@@ -29,13 +28,9 @@ public class ITBindErrors1  extends AbstractWebDriverTest {
 
 		// Pressing validate should make the 2nd editor be with an error background
 		wd().cmd().click().on("button_click");
-		wd().waitForElementVisible(By.className("ui-emd-error"));
 
 		// And now we must have a "mandatory" error.
-		wd().assertTrue("we must have an error panel", wd().findElement(By.className("ui-emd-error")) != null);
-		String htmlText = wd().getHtmlText(By.className("ui-emd-error"));
-		System.out.println(" >> " + htmlText);
-		wd().assertTrue("There must be a mandatory error message", htmlText.contains("Mandatory"));
+		wd().expect(wd().locator(".ui-emd-error")).containsText("Mandatory");
 	}
 
 	@Test
@@ -46,14 +41,10 @@ public class ITBindErrors1  extends AbstractWebDriverTest {
 		wd().cmd().click().on("button_click");
 
 		// And now we must have a "mandatory" error.
-		wd().assertTrue("we must have an error panel", wd().findElement(By.className("ui-emd-error")) != null);
-		String htmlText = wd().getText(By.className("ui-emd-error"));
-		System.out.println(" >> " + htmlText);
-		wd().assertTrue("There must be a mandatory error message", htmlText.contains("Mandatory"));
+		wd().expect(wd().locator(".ui-emd-error")).containsText("Mandatory");
 
-		//-- And the binding must have been set to null
-		wd().assertTrue("We must have a message stating that the binding has been set to null", wd().findElement(By.className("success")) != null);
-
+		//-- And the page must report that the binding has been set to null
+		wd().expect(wd().locator(".success")).isAttached();
 	}
 
 

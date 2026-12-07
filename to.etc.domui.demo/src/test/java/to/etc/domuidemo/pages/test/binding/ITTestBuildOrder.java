@@ -17,9 +17,7 @@ public class ITTestBuildOrder extends AbstractWebDriverTest {
 
 		wd().cmd().click().on("button_ClickMe");
 
-		wd().wait("button_NextButton");
-		String attribute = wd().findAttribute("button_NextButton", "disabled");
-		Assert.assertEquals("The button should be disabled", "true", attribute);
+		wd().expect("button_NextButton").isDisabled();
 	}
 
 }
