@@ -18,7 +18,6 @@ import com.microsoft.playwright.options.WaitForSelectorState;
 import org.eclipse.jdt.annotation.NonNull;
 import org.eclipse.jdt.annotation.NonNullByDefault;
 import org.eclipse.jdt.annotation.Nullable;
-import org.junit.Assert;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import to.etc.domui.annotations.UIPage;
@@ -381,15 +380,6 @@ final public class WebDriverConnector {
 	 */
 	public void waitForIdle() {
 		page().locator(UI_BLOCKED_SELECTOR).first().waitFor(new Locator.WaitForOptions().setState(WaitForSelectorState.DETACHED));
-	}
-
-	/**
-	 * Executes the action, then waits for DomUI to have received a response from the server.
-	 */
-	public void waitAnswer(IExecute action) throws Exception {
-		Object replyId = replyId();
-		action.execute();
-		waitForReplyAfter(replyId);
 	}
 
 	/**
@@ -1063,168 +1053,6 @@ final public class WebDriverConnector {
 			pathIx--;
 		}
 		return true;
-	}
-
-	/*--------------------------------------------------------------*/
-	/*	CODING:	Deprecated: explicit waits and element lookups.		*/
-	/*	Playwright actions wait by themselves, and assertions	*/
-	/*	retry: use expect() instead. These go when the			*/
-	/*	Playwright migration is finished.						*/
-	/*--------------------------------------------------------------*/
-
-	/**
-	 * Waits until the element is present.
-	 * @deprecated actions wait by themselves; to check, use {@link #expect(Locator)}.
-	 */
-	@Deprecated
-	public void wait(Locator locator) {
-		locator.first().waitFor(new Locator.WaitForOptions().setState(WaitForSelectorState.ATTACHED));
-	}
-
-	/**
-	 * Waits until the element is present.
-	 * @deprecated actions wait by themselves; to check, use {@link #expect(String)}.
-	 */
-	@Deprecated
-	public void wait(String testid) {
-		wait(byId(testid));
-	}
-
-	/**
-	 * @deprecated actions wait by themselves; to check, use {@code expect(locator).isVisible()}.
-	 */
-	@Deprecated
-	public void waitForElementVisible(Locator locator) {
-		locator.first().waitFor(new Locator.WaitForOptions().setState(WaitForSelectorState.VISIBLE));
-	}
-
-	/**
-	 * @deprecated actions wait by themselves; to check, use {@code expect(testid).isVisible()}.
-	 */
-	@Deprecated
-	public void waitForElementVisible(String testid) {
-		waitForElementVisible(byId(testid));
-	}
-
-	/**
-	 * Wait until the element is not present.
-	 * @deprecated use {@code expect(locator).not().isAttached()}.
-	 */
-	@Deprecated
-	public WebDriverConnector notPresent(Locator locator) {
-		locator.first().waitFor(new Locator.WaitForOptions().setState(WaitForSelectorState.DETACHED));
-		return this;
-	}
-
-	/**
-	 * Wait until the element is not present.
-	 * @deprecated use {@code expect(testid).not().isAttached()}.
-	 */
-	@Deprecated
-	public WebDriverConnector notPresent(String testid) {
-		return notPresent(byId(testid));
-	}
-
-	/**
-	 * Waits until at least the specified number of elements is present.
-	 * @deprecated use {@code expect(locator.nth(count - 1)).isAttached()}, or {@code hasCount()} for an exact count.
-	 */
-	@Deprecated
-	public WebDriverConnector waitMultiplePresent(Locator locator, int count) {
-		locator.nth(count - 1).waitFor(new Locator.WaitForOptions().setState(WaitForSelectorState.ATTACHED));
-		return this;
-	}
-
-	/**
-	 * @deprecated a locator is lazy, so there is nothing to find: use {@link #locator(String)}.
-	 */
-	@Deprecated
-	@Nullable
-	public Locator findElement(Locator locator) {
-		return locator.count() == 0 ? null : locator;
-	}
-
-	/**
-	 * @deprecated a locator is lazy, so there is nothing to find: use {@link #byId(String)}.
-	 */
-	@Deprecated
-	@Nullable
-	public Locator findElement(String testid) {
-		return findElement(byId(testid));
-	}
-
-	/**
-	 * @deprecated use {@link #locator(String)} and {@link Locator#all()}.
-	 */
-	@Deprecated
-	public List<Locator> findElements(Locator locator) {
-		return locator.all();
-	}
-
-	/**
-	 * @deprecated a locator is lazy, so there is nothing to get: use {@link #byId(String)}.
-	 */
-	@Deprecated
-	public Locator getElement(Locator locator) {
-		if(locator.count() == 0)
-			throw new ElementNotFoundException(locator.toString());
-		return locator;
-	}
-
-	/**
-	 * @deprecated a locator is lazy, so there is nothing to get: use {@link #byId(String)}.
-	 */
-	@Deprecated
-	public Locator getElement(String testid) {
-		return getElement(byId(testid));
-	}
-
-	/**
-	 * @deprecated a locator is lazy, so there is nothing to get: use {@link #byId(String, String)}.
-	 */
-	@Deprecated
-	public Locator getElement(String testid, String css) {
-		return getElement(byId(testid, css));
-	}
-
-	/**
-	 * @deprecated a check of a value read once; use the retrying {@link #expect(Locator)} or JUnit's Assert.
-	 */
-	@Deprecated
-	public void assertTrue(String message, boolean condition) {
-		Assert.assertTrue(message, condition);
-	}
-
-	/**
-	 * @deprecated a check of a value read once; use the retrying {@link #expect(Locator)} or JUnit's Assert.
-	 */
-	@Deprecated
-	public void assertTrue(boolean condition) {
-		Assert.assertTrue(condition);
-	}
-
-	/**
-	 * @deprecated a check of a value read once; use the retrying {@link #expect(Locator)} or JUnit's Assert.
-	 */
-	@Deprecated
-	public void assertFalse(String message, boolean condition) {
-		Assert.assertFalse(message, condition);
-	}
-
-	/**
-	 * @deprecated a check of a value read once; use the retrying {@link #expect(Locator)} or JUnit's Assert.
-	 */
-	@Deprecated
-	public void assertFalse(boolean condition) {
-		Assert.assertFalse(condition);
-	}
-
-	/**
-	 * @deprecated a check of a value read once; use the retrying {@link #expect(Locator)} or JUnit's Assert.
-	 */
-	@Deprecated
-	public void assertEquals(@Nullable Object actual, @Nullable Object expected) {
-		Assert.assertEquals(actual, expected);
 	}
 
 	@NonNull

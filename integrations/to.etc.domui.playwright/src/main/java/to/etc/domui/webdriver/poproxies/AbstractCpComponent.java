@@ -2,7 +2,6 @@ package to.etc.domui.webdriver.poproxies;
 
 import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.assertions.LocatorAssertions;
-import com.microsoft.playwright.options.WaitForSelectorState;
 import org.eclipse.jdt.annotation.NonNullByDefault;
 import to.etc.domui.webdriver.core.WebDriverConnector;
 
@@ -94,29 +93,5 @@ abstract public class AbstractCpComponent extends AbstractCpBase implements ICpW
 	 */
 	public String getText() {
 		return wd().getText(locator());
-	}
-
-	/**
-	 * @deprecated actions wait by themselves; to check, use {@code expect().isAttached()}.
-	 */
-	@Deprecated
-	public void waitTillPresent() {
-		locator().waitFor(new Locator.WaitForOptions().setState(WaitForSelectorState.ATTACHED));
-	}
-
-	/**
-	 * @deprecated actions wait by themselves; to check, use {@code expect().isVisible()}.
-	 */
-	@Deprecated
-	public void waitForElementVisible() {
-		locator().waitFor(new Locator.WaitForOptions().setState(WaitForSelectorState.VISIBLE));
-	}
-
-	/**
-	 * @deprecated use {@code expect().isHidden()}.
-	 */
-	@Deprecated
-	public void waitForElementInvisible() {
-		locator().waitFor(new Locator.WaitForOptions().setState(WaitForSelectorState.HIDDEN));
 	}
 }

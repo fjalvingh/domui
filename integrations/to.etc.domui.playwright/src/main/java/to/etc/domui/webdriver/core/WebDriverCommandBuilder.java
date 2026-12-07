@@ -1,7 +1,6 @@
 package to.etc.domui.webdriver.core;
 
 import com.microsoft.playwright.Locator;
-import com.microsoft.playwright.options.WaitForSelectorState;
 import org.eclipse.jdt.annotation.NonNullByDefault;
 import org.eclipse.jdt.annotation.Nullable;
 
@@ -28,47 +27,8 @@ final public class WebDriverCommandBuilder {
 
 	private UiKey[] m_keys = new UiKey[0];
 
-	@Nullable
-	private WaitForSelectorState m_waitState;
-
 	WebDriverCommandBuilder(WebDriverConnector wd) {
 		m_wd = wd;
-	}
-
-	/**
-	 * @deprecated Playwright waits for the element by itself.
-	 */
-	@Deprecated
-	public WebDriverCommandBuilder present() {
-		m_waitState = WaitForSelectorState.ATTACHED;
-		return this;
-	}
-
-	/**
-	 * @deprecated Playwright waits for the element by itself.
-	 */
-	@Deprecated
-	public WebDriverCommandBuilder clickable() {
-		m_waitState = WaitForSelectorState.VISIBLE;
-		return this;
-	}
-
-	/**
-	 * @deprecated Playwright waits for the element by itself.
-	 */
-	@Deprecated
-	public WebDriverCommandBuilder visible() {
-		m_waitState = WaitForSelectorState.VISIBLE;
-		return this;
-	}
-
-	/**
-	 * @deprecated use {@code expect(locator).isHidden()}.
-	 */
-	@Deprecated
-	public WebDriverCommandBuilder invisible() {
-		m_waitState = WaitForSelectorState.HIDDEN;
-		return this;
 	}
 
 	private void action(ActionType act) {
@@ -130,15 +90,11 @@ final public class WebDriverCommandBuilder {
 	 * Do the action on the element the locator points at.
 	 */
 	public void on(Locator locator) {
-		WaitForSelectorState waitState = m_waitState;
-		if(null != waitState)
-			locator.waitFor(new Locator.WaitForOptions().setState(waitState));
-
 		switch(m_action) {
 			default:
 				throw new IllegalStateException(m_action + ": unimplemented action");
 			case NONE:
-				break;
+				throw new IllegalStateException("No action specified: call click(), type(), check() or uncheck() first");
 
 			case CLICK:
 				m_wd.click(locator, m_keys);

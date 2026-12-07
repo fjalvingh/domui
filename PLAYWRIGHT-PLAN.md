@@ -224,13 +224,7 @@ Playwright refuses an action on a locator that matches more than one element. Se
 - `ITMaxGraphPanel.arrangingReportsWhereEverythingEndedUp` matched two log lines. Selenium took the first one silently; the test now asserts both, which is what it means.
 - No other strictness failure appeared in DomUI. In mgmtweb more are to be expected.
 
-**Not yet done in DomUI (by decision 3, at the end of the project):** the `@Deprecated` wait and lookup methods are still in place:
-
-- `WebDriverConnector.wait/waitForElementVisible/notPresent/findElement/getElement/assert*`;
-- `WebDriverCommandBuilder.present/visible/...`;
-- `waitTillPresent` on proxies and pages.
-
-The demo tests no longer use them, except `waitForIdle` and `waitAnswer`, which are not deprecated.
+**Deprecated waits:** kept during this step by decision 3, and removed in the cleanup below.
 
 **CI:** no change is needed: the tests install their own browser (item 1). Items 2-4 are optional improvements, not part of the migration.
 
@@ -292,7 +286,45 @@ The demo tests no longer use them, except `waitForIdle` and `waitAnswer`, which 
 - **After the fixes above:** 482 tests, **0 failures, 0 errors**, 83 skipped (self-skipping tests that depend on the random test data), in 10 minutes.
 - **DomUI demo after the DomUI changes of this step:** 76 tests, 0 failures, 17 ignored.
 
-**Still open:** the end-of-project cleanup: remove the deprecated waits and convert their callers. Still to go: mgmtweb's 181 `waitTillPresent` and 233 `waitAnswer` calls.
+## Cleanup result: the deprecated waits are gone
+
+Decision 3 is carried out: no explicit wait is left in the API or in its callers.
+
+**Removed from the framework:**
+
+- `WebDriverConnector`: `wait`, `waitForElementVisible`, `notPresent`, `waitMultiplePresent`, `findElement(s)`, `getElement`, `assertTrue/False/Equals`;
+- `WebDriverConnector.waitAnswer`;
+- `WebDriverCommandBuilder`: `present`, `clickable`, `visible`, `invisible`. A builder without an action now throws, instead of silently doing nothing;
+- `waitTillPresent`, `waitForElementVisible` and `waitForElementInvisible` on the proxies;
+- `AbstractCpComboComponent.selectDropdownIndex`.
+
+**`waitAnswer` went too.** Every action through the connector or a `Cp*` proxy already waits for DomUI's round trip, and `type()` handles lookup typing. The keep-alive ping also counts as a reply, so `waitAnswer` could even return too early.
+
+**What is left:**
+
+- `waitForIdle()`, for raw Playwright actions such as the maxGraph mouse operations;
+- the navigation waits: `waitScreen`, `waitScreenNotPresent`, `waitUrl` and `waitNewPage`;
+- `AbstractCpPage.waitScreen()`, the non-deprecated replacement for the page's `waitTillPresent()`, after an action that navigates.
+
+**mgmtweb, about 460 call sites converted:**
+
+- a wait before an action was deleted;
+- a wait followed by a one-shot read and an assertion became a retrying `expect()`;
+- `waitAnswer(() -> x)` became `x`.
+
+**Two tests had relied on `waitAnswer` by accident:**
+
+- `ITDefDetailPage`: a click navigates to the editor, and the test then read the URL once. It now waits for the editor with `PODefEditPage.waitScreen()`.
+- `ITManagePendingUsers`: the read-only radio group's visible text is only the selected label, but `hasText` compares the whole text. The test now checks the selected button with `expectButton(Registered).isChecked()`.
+
+**Also removed:** two `Thread.sleep(500)` calls and leftover debug output in `ITUserEditPage`.
+
+**Test results:**
+
+- **mgmtweb:** 482 tests. The full run gave 3 failures, the two tests above; after the fix, those classes pass (257 tests, 0 failures).
+- **DomUI demo:** 76 tests, 0 failures, 17 ignored.
+
+**Still open:** the `Thread.sleep(100)` polls for the 2FA code file in `AbstractUITest` and `AbstractLoginUITest`. They wait for a file the server writes, not for the page, so they are outside this cleanup.
 
 ## Decisions
 

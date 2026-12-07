@@ -27,10 +27,10 @@ public abstract class AbstractCpPage<T extends UrlPage> implements ICpDriverSour
 	}
 
 	/**
-	 * @deprecated actions wait by themselves.
+	 * Wait for the browser to show this page, after an action that navigates to it. Not
+	 * needed after {@link #open(Object...)}, which waits by itself.
 	 */
-	@Deprecated
-	public void waitTillPresent() {
+	public void waitScreen() {
 		wd().waitScreen(m_pageClass);
 	}
 

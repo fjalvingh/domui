@@ -58,14 +58,6 @@ public class AbstractCpComboComponent extends AbstractCpInputControl<String> imp
 		select(new SelectOption().setIndex(index));
 	}
 
-	/**
-	 * @deprecated use {@link #selectByIndex(int)}.
-	 */
-	@Deprecated
-	public void selectDropdownIndex(int index) {
-		selectByIndex(index);
-	}
-
 	private void select(SelectOption option) {
 		inputLocator().selectOption(option);
 		wd().waitForIdle();
