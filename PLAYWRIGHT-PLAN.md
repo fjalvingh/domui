@@ -232,15 +232,15 @@ Playwright refuses an action on a locator that matches more than one element. Se
 
 The demo tests no longer use them, except `waitForIdle` and `waitAnswer`, which are not deprecated.
 
-**CI changes needed** (not done yet; they belong with step 3):
+**CI:** no change is needed: the tests install their own browser (item 1). Items 2-4 are optional improvements, not part of the migration.
 
 1. **Browser install: solved in DomUI, no CI step needed.** By default `Playwright.create()` downloads **all** browsers on first use: chromium, its headless shell, firefox and webkit, about 1.3 GB. It does this inside the test fork, and its progress output corrupts Surefire's stdout channel ("Corrupted STDOUT by directly writing to native stream"). `WebDriverConnector` now does what Playwright's CLI does itself: it starts Playwright with `PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1` and runs `install <browser>` for the one browser `webdriver.hub` asks for, with the output captured.
    - Verified with an empty cache: only chromium, its headless shell and ffmpeg (about 700 MB) are installed, and Surefire no longer warns.
    - A machine that installs the browser another way sets `PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD` in the environment, and the test then uses what is there.
    - A new runner may need the OS libraries Chromium needs (`playwright install-deps chromium`, which needs root). The self-hosted `uitest` runner already runs Chrome, so it probably has them.
-2. **Cache the browser on GitHub-hosted runners.** DomUI's `.github/workflows/build.yml` runs the demo ITs on `ubuntu-latest`, which starts empty every time. Cache `~/.cache/ms-playwright`, keyed on the Playwright version; otherwise each build downloads about 700 MB. The self-hosted `uitest` runner keeps its home directory, so there the download happens once per Playwright version (`full_build.yml`, and `create-test6.yml` for the `RT*` tests).
+2. **Optional: cache the browser on GitHub-hosted runners.** DomUI's `.github/workflows/build.yml` runs the demo ITs on `ubuntu-latest`, which starts empty every time. Cache `~/.cache/ms-playwright`, keyed on the Playwright version; otherwise each build downloads about 700 MB. The self-hosted `uitest` runner keeps its home directory, so there the download happens once per Playwright version (`full_build.yml`, and `create-test6.yml` for the `RT*` tests).
 3. **Screenshot location:** `AbstractUITest` writes its end-of-test screenshots to `target/test-screenshots`; the failure rule writes them to `target/failsafe-reports`.
-4. **Failed-test output:** upload the screenshots (`ui/mgmtweb/target/failsafe-reports/*.png`, `ui/mgmtweb/target/test-screenshots/`) as artifacts of `full_build.yml`; today a failure there leaves nothing to look at. Upload traces too, if tracing is added later.
+4. **Optional, failed-test output:** upload the screenshots (`ui/mgmtweb/target/failsafe-reports/*.png`, `ui/mgmtweb/target/test-screenshots/`) as artifacts of `full_build.yml`; today a failure there leaves nothing to look at. Upload traces too, if tracing is added later.
 
 **Open issue: Jetty stopped once.**
 
@@ -292,12 +292,7 @@ The demo tests no longer use them, except `waitForIdle` and `waitAnswer`, which 
 - **After the fixes above:** 482 tests, **0 failures, 0 errors**, 83 skipped (self-skipping tests that depend on the random test data), in 10 minutes.
 - **DomUI demo after the DomUI changes of this step:** 76 tests, 0 failures, 17 ignored.
 
-**Still open for step 3:**
-
-- The CI changes listed above.
-- Review and commit.
-
-Then the end-of-project cleanup: remove the deprecated waits and convert their callers. Still to go: mgmtweb's 181 `waitTillPresent` and 233 `waitAnswer` calls.
+**Still open:** the end-of-project cleanup: remove the deprecated waits and convert their callers. Still to go: mgmtweb's 181 `waitTillPresent` and 233 `waitAnswer` calls.
 
 ## Decisions
 
