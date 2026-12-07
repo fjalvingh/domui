@@ -2,8 +2,6 @@ package to.etc.domui.test.ui.componenterrors;
 
 import org.junit.Ignore;
 import org.junit.Test;
-import org.openqa.selenium.By;
-import org.openqa.selenium.WebElement;
 import to.etc.domuidemo.pages.test.componenterrors.Form4LayoutTestPage;
 
 import java.util.Map;
@@ -20,7 +18,7 @@ public class ITTestForm4Layout extends AbstractLayoutTest {
 	public void initializeScreen() throws Exception {
 		wd().openScreenIf(this, Form4LayoutTestPage.class);
 		wd().cmd().type("aaaaaaaaa").on("four", "input");
-		wd().wait(By.className("ui-lui-popup"));
+		wd().expect(wd().locator(".ui-lui-popup")).isVisible();
 	}
 
 	@Ignore("While redesigning")
@@ -56,8 +54,7 @@ public class ITTestForm4Layout extends AbstractLayoutTest {
 	@Ignore("While redesigning")
 	@Test
 	public void testTextArea2() throws Exception {
-		WebElement memo = wd().getElement("memo");
-		Map<String, String> styles = wd().getComputedStyles(memo, a -> ! a.startsWith("-"));
+		Map<String, String> styles = wd().getComputedStyles(wd().byId("memo"), a -> ! a.startsWith("-"));
 		System.out.println("styles = " + styles);
 	}
 }

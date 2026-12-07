@@ -1,13 +1,13 @@
 package to.etc.domui.test.ui.maxgraph;
 
+import com.microsoft.playwright.ElementHandle;
+import com.microsoft.playwright.Locator;
+import com.microsoft.playwright.Mouse;
+import com.microsoft.playwright.options.BoundingBox;
 import org.junit.Assert;
 import org.junit.Test;
-import org.openqa.selenium.By;
-import org.openqa.selenium.Keys;
-import org.openqa.selenium.Point;
-import org.openqa.selenium.interactions.Actions;
-import org.openqa.selenium.WebElement;
 import to.etc.domui.webdriver.core.AbstractWebDriverTest;
+import to.etc.domui.webdriver.core.UiKey;
 import to.etc.domuidemo.pages.components.graph.BasicGraphPage;
 import to.etc.domuidemo.pages.components.graph.ChangingGraphPage;
 import to.etc.domuidemo.pages.components.graph.EditableGraphPage;
@@ -17,28 +17,50 @@ import to.etc.domuidemo.pages.components.graph.GraphEditorPage;
 import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-import java.util.stream.Collectors;
 
 /**
  * The drawing a {@link to.etc.domui.maxgraph.MaxGraphPanel} makes is not in the page's
  * HTML: the browser asks for the model and builds the SVG from it. So the thing to test
  * is that the SVG arrives, and that what it contains is what the Java model said.
  *
+ * The user's gestures in the drawing are done with the mouse at the centre of what they
+ * act on, not as clicks on elements: maxGraph takes its events from the canvas around the
+ * svg, so Playwright's check that the clicked element itself receives the click does not
+ * apply there.
+ *
  * @author <a href="mailto:jal@etc.to">Frits Jalvingh</a>
  */
 public class ITMaxGraphPanel extends AbstractWebDriverTest {
 	/** Every label in the drawing, in document order. */
-	static private final By LABELS = By.xpath("//div[contains(@class,'ui-mxgr')]//*[local-name()='text']");
+	static private final String LABELS = "//div[contains(@class,'ui-mxgr')]//*[local-name()='text']";
 
 	/** The drawing itself: one svg, made once and then changed in place. */
-	static private final By DRAWING = By.xpath("//div[contains(@class,'ui-mxgr')]//*[local-name()='svg']");
+	static private final String DRAWING = "//div[contains(@class,'ui-mxgr')]//*[local-name()='svg']";
 
-	static private By label(String text) {
-		return By.xpath("//div[contains(@class,'ui-mxgr')]//*[local-name()='text'][normalize-space(text())='" + text + "']");
+	static private String labelXPath(String text) {
+		return "//div[contains(@class,'ui-mxgr')]//*[local-name()='text'][normalize-space(text())='" + text + "']";
 	}
 
-	static private By ellipseFilled(String color) {
-		return By.xpath("//div[contains(@class,'ui-mxgr')]//*[local-name()='ellipse'][@fill='" + color + "']");
+	private Locator label(String text) {
+		return wd().locator(labelXPath(text));
+	}
+
+	private Locator ellipseFilled(String color) {
+		return wd().locator("//div[contains(@class,'ui-mxgr')]//*[local-name()='ellipse'][@fill='" + color + "']");
+	}
+
+	private Locator edges() {
+		return wd().locator(EDGES);
+	}
+
+	/** Waits for at least this many elements: the nth of them, counting from 1, must be there. */
+	private void expectAtLeast(Locator locator, int count) {
+		wd().expect(locator.nth(count - 1)).isAttached();
+	}
+
+	/** Waits for fewer than this many elements: the nth of them, counting from 1, must be gone. */
+	private void expectFewerThan(Locator locator, int count) {
+		wd().expect(locator.nth(count - 1)).not().isAttached();
 	}
 
 	@Test
@@ -46,14 +68,10 @@ public class ITMaxGraphPanel extends AbstractWebDriverTest {
 		wd().openScreen(BasicGraphPage.class);
 
 		//-- The five nodes and the two labelled edges of the model on that page.
-		wd().waitMultiplePresent(LABELS, 7);
-
-		List<String> labels = wd().findElements(LABELS).stream()
-			.map(WebElement::getText)
-			.collect(Collectors.toList());
-		Assert.assertTrue("The drawing should show the model's start node, got " + labels, labels.contains("Order arrives"));
-		Assert.assertTrue("The drawing should show the model's decision, got " + labels, labels.contains("In stock?"));
-		Assert.assertTrue("The drawing should show an edge label, got " + labels, labels.contains("yes"));
+		expectAtLeast(wd().locator(LABELS), 7);
+		wd().expect(label("Order arrives")).isAttached();			// The model's start node,
+		wd().expect(label("In stock?")).isAttached();				// its decision,
+		wd().expect(label("yes")).isAttached();					// and an edge label.
 	}
 
 	/**
@@ -63,12 +81,11 @@ public class ITMaxGraphPanel extends AbstractWebDriverTest {
 	@Test
 	public void theDrawingSurvivesAFullRefresh() throws Exception {
 		wd().openScreen(BasicGraphPage.class);
-		wd().waitMultiplePresent(LABELS, 7);
+		expectAtLeast(wd().locator(LABELS), 7);
 
 		wd().refresh();
-		wd().waitMultiplePresent(LABELS, 7);
-		Assert.assertTrue("The drawing should be there again after a full refresh",
-			wd().findElements(LABELS).stream().map(WebElement::getText).anyMatch("Order arrives"::equals));
+		expectAtLeast(wd().locator(LABELS), 7);
+		wd().expect(label("Order arrives")).isAttached();
 	}
 
 	/*----------------------------------------------------------------------*/
@@ -79,48 +96,47 @@ public class ITMaxGraphPanel extends AbstractWebDriverTest {
 	 * The buttons of {@link ChangingGraphPage} change the Java model and nothing else, so
 	 * what has to arrive in the browser is a change to the drawing that is there - not a
 	 * new drawing. The svg element being the same one afterwards is what says so: a rebuilt
-	 * component would have replaced it, and Selenium would call this element stale.
+	 * component would have removed it from the page.
 	 */
 	@Test
 	public void theServerChangesTheDrawingInPlace() throws Exception {
 		wd().openScreen(ChangingGraphPage.class);
-		wd().waitMultiplePresent(LABELS, 3);               // The hub and its two satellites.
-		WebElement drawing = wd().findElement(DRAWING);
-		Assert.assertNotNull("The drawing should be there", drawing);
+		expectAtLeast(wd().locator(LABELS), 3);               // The hub and its two satellites.
+		ElementHandle drawing = wd().locator(DRAWING).elementHandle();
 
 		wd().cmd().click().on("button_Add_a_satellite");
-		wd().wait(label("Satellite 3"));
+		wd().expect(label("Satellite 3")).isAttached();
 
 		Assert.assertEquals("The drawing must have been changed, not made again",
-			"svg", drawing.getTagName());
+			Boolean.TRUE, drawing.evaluate("e => e.isConnected"));
 	}
 
 	@Test
 	public void aCellRemovedInTheModelDisappears() throws Exception {
 		wd().openScreen(ChangingGraphPage.class);
-		wd().wait(label("Satellite 2"));
+		wd().expect(label("Satellite 2")).isAttached();
 
 		wd().cmd().click().on("button_Remove_a_satellite");
-		wd().notPresent(label("Satellite 2"));
-		Assert.assertTrue("Only the satellite that was removed should be gone", wd().isPresent(label("Satellite 1")));
+		wd().expect(label("Satellite 2")).not().isAttached();
+		wd().expect(label("Satellite 1")).isAttached();			// Only the satellite that was removed is gone.
 	}
 
 	@Test
 	public void aRelabelledCellShowsItsNewLabel() throws Exception {
 		wd().openScreen(ChangingGraphPage.class);
-		wd().wait(label("Hub"));
+		wd().expect(label("Hub")).isAttached();
 
 		wd().cmd().click().on("button_Rename_the_hub");
-		wd().wait(label("Hub, renamed"));
+		wd().expect(label("Hub, renamed")).isAttached();
 	}
 
 	@Test
 	public void aRestyledCellIsRedrawnInItsNewStyle() throws Exception {
 		wd().openScreen(ChangingGraphPage.class);
-		wd().wait(ellipseFilled("#dae8fc"));
+		wd().expect(ellipseFilled("#dae8fc")).isAttached();
 
 		wd().cmd().click().on("button_Recolour_the_hub");
-		wd().wait(ellipseFilled("#f8cecc"));
+		wd().expect(ellipseFilled("#f8cecc")).isAttached();
 	}
 
 	/*----------------------------------------------------------------------*/
@@ -134,10 +150,10 @@ public class ITMaxGraphPanel extends AbstractWebDriverTest {
 	@Test
 	public void draggingANodeMovesItInTheModel() throws Exception {
 		wd().openScreen(EditableGraphPage.class);
-		wd().wait(label("Drag me 1"));
+		wd().expect(label("Drag me 1")).isAttached();
 
 		drag(label("Drag me 1"), 260, 60);
-		wd().wait(logLineContaining("Moved Drag me 1"));
+		wd().expect(logLineContaining("Moved Drag me 1")).isAttached();
 	}
 
 	/**
@@ -147,47 +163,70 @@ public class ITMaxGraphPanel extends AbstractWebDriverTest {
 	@Test
 	public void aRefusedDeleteBringsTheCellBack() throws Exception {
 		wd().openScreen(EditableGraphPage.class);
-		wd().wait(label("The hub stays"));
-		int edges = wd().findElements(EDGES).size();
+		wd().expect(label("The hub stays")).isAttached();
+		int edges = edges().count();
 
 		delete(label("The hub stays"));
-		wd().wait(logLineContaining("Refused"));
+		wd().expect(logLineContaining("Refused")).isAttached();
 
-		Assert.assertTrue("The hub must be back", wd().isPresent(label("The hub stays")));
-		Assert.assertEquals("The edges that went with it must be back too", edges, wd().findElements(EDGES).size());
+		wd().expect(label("The hub stays")).isAttached();				// The hub must be back,
+		wd().expect(edges()).hasCount(edges);							// and the edges that went with it too.
 	}
 
 	/** And a deletion that is accepted really does remove it, edge and all. */
 	@Test
 	public void anAcceptedDeleteRemovesTheCell() throws Exception {
 		wd().openScreen(EditableGraphPage.class);
-		wd().wait(label("Drag me 3"));
-		int edges = wd().findElements(EDGES).size();
+		wd().expect(label("Drag me 3")).isAttached();
+		int edges = edges().count();
 
 		delete(label("Drag me 3"));
-		wd().notPresent(label("Drag me 3"));
-		wd().wait(logLineContaining("Deleted the edge to Drag me 3"));
-		Assert.assertTrue("The edge to it must be gone as well", wd().findElements(EDGES).size() < edges);
+		wd().expect(label("Drag me 3")).not().isAttached();
+		wd().expect(logLineContaining("Deleted the edge to Drag me 3")).isAttached();
+		expectFewerThan(edges(), edges);								// The edge to it must be gone as well.
 	}
 
 	/** What an edge is drawn with; maxGraph uses more than one path per edge, so only counts of it compare. */
-	static private final By EDGES = By.xpath("//div[contains(@class,'ui-mxgr')]//*[local-name()='path'][@fill='none']");
+	static private final String EDGES = "//div[contains(@class,'ui-mxgr')]//*[local-name()='path'][@fill='none']";
 
 	/** One line of what the page says the model was told. */
-	static private By logLineContaining(String text) {
-		return By.xpath("//div[contains(@class,'dm-tut-q')]/div[contains(text(),'" + text + "')]");
+	private Locator logLineContaining(String text) {
+		return wd().locator("//div[contains(@class,'dm-tut-q')]/div[contains(text(),'" + text + "')]");
 	}
 
-	private void drag(By what, int dx, int dy) {
-		new Actions(wd().driver()).dragAndDropBy(wd().findElement(what), dx, dy).perform();
+	/** Where the centre of what this points at is now. */
+	static private double[] centreOf(Locator what) {
+		BoundingBox box = what.boundingBox();
+		if(null == box)
+			throw new IllegalStateException("Not visible: " + what);
+		return new double[]{box.x + box.width / 2, box.y + box.height / 2};
+	}
+
+	/** Press the mouse on what this points at, move it by dx, dy, and let go. */
+	private void drag(Locator what, int dx, int dy) {
+		double[] from = centreOf(what);
+		Mouse mouse = wd().page().mouse();
+		mouse.move(from[0], from[1]);
+		mouse.down();
+		mouse.move(from[0] + dx, from[1] + dy, new Mouse.MoveOptions().setSteps(10));
+		mouse.up();
+		wd().waitForIdle();
+	}
+
+	/** Click the mouse at the centre of what this points at. */
+	private void clickAt(Locator what) {
+		double[] at = centreOf(what);
+		wd().page().mouse().click(at[0], at[1]);
+		wd().waitForIdle();
 	}
 
 	/**
 	 * Delete what this locator points at: click it to select, then press Delete. The drawing
 	 * only gets key events while it holds the focus, which the click gives it.
 	 */
-	private void delete(By what) {
-		new Actions(wd().driver()).click(wd().findElement(what)).sendKeys(Keys.DELETE).perform();
+	private void delete(Locator what) {
+		clickAt(what);
+		wd().press(UiKey.DELETE);
 	}
 
 	/*----------------------------------------------------------------------*/
@@ -201,11 +240,11 @@ public class ITMaxGraphPanel extends AbstractWebDriverTest {
 	@Test
 	public void aDroppedPaletteItemBecomesTheNodeThePageMakes() throws Exception {
 		wd().openScreen(GraphEditorPage.class);
-		wd().wait(label("Start here"));
+		wd().expect(label("Start here")).isAttached();
 
 		drag(paletteItem("Done"), 300, 220);
-		wd().wait(logLineContaining("Added a done"));
-		Assert.assertTrue("The node the page made must be in the drawing", wd().isPresent(label("Done")));
+		wd().expect(logLineContaining("Added a done")).isAttached();
+		wd().expect(label("Done")).isAttached();						// The node the page made is in the drawing.
 	}
 
 	/**
@@ -215,14 +254,14 @@ public class ITMaxGraphPanel extends AbstractWebDriverTest {
 	@Test
 	public void aDrawnConnectionBecomesTheEdgeThePageMakes() throws Exception {
 		wd().openScreen(GraphEditorPage.class);
-		wd().wait(label("Start here"));
+		wd().expect(label("Start here")).isAttached();
 		drag(paletteItem("Done"), 300, 220);
-		wd().wait(label("Done"));
-		int edges = wd().findElements(EDGES).size();
+		wd().expect(label("Done")).isAttached();
+		int edges = edges().count();
 
 		connect(label("Start here"), label("Done"));
-		wd().wait(logLineContaining("Connected Start here to Done"));
-		Assert.assertTrue("The edge the page made must be in the drawing", wd().findElements(EDGES).size() > edges);
+		wd().expect(logLineContaining("Connected Start here to Done")).isAttached();
+		expectAtLeast(edges(), edges + 1);								// The edge the page made is in the drawing.
 	}
 
 	/**
@@ -232,30 +271,33 @@ public class ITMaxGraphPanel extends AbstractWebDriverTest {
 	@Test
 	public void aConnectionThePageRefusesIsNotDrawn() throws Exception {
 		wd().openScreen(GraphEditorPage.class);
-		wd().wait(label("Start here"));
+		wd().expect(label("Start here")).isAttached();
 		drag(paletteItem("Done"), 300, 220);
-		wd().wait(label("Done"));
+		wd().expect(label("Done")).isAttached();
 
 		connect(label("Done"), label("Start here"));
-		wd().wait(logLineContaining("Refused"));
-		Assert.assertTrue("Nothing may have been drawn", wd().findElements(EDGES).isEmpty());
+		wd().expect(logLineContaining("Refused")).isAttached();
+		wd().expect(edges()).hasCount(0);								// Nothing may have been drawn.
 	}
 
 	/** Renaming a cell in place is an ordinary change, and goes the ordinary way. */
 	@Test
 	public void renamingACellInPlaceReachesTheModel() throws Exception {
 		wd().openScreen(GraphEditorPage.class);
-		wd().wait(label("Start here"));
+		wd().expect(label("Start here")).isAttached();
 
-		Actions actions = new Actions(wd().driver());
-		actions.doubleClick(wd().findElement(label("Start here")))
-			.keyDown(Keys.CONTROL).sendKeys("a").keyUp(Keys.CONTROL)
-			.sendKeys("Renamed").perform();
+		double[] at = centreOf(label("Start here"));
+		Mouse mouse = wd().page().mouse();
+		mouse.dblclick(at[0], at[1]);
+		wd().page().keyboard().press("ControlOrMeta+A");
+		wd().page().keyboard().type("Renamed");
+
 		//-- The editor commits when the drawing is clicked outside of it.
-		new Actions(wd().driver()).moveToElement(wd().findElement(CANVAS), 20, 20).click().perform();
+		BoundingBox canvas = wd().locator(CANVAS).boundingBox();
+		mouse.click(canvas.x + 20, canvas.y + 20);
 
-		wd().wait(logLineContaining("label"));
-		Assert.assertTrue("The drawing must show the new label", wd().isPresent(label("Renamed")));
+		wd().expect(logLineContaining("label")).isAttached();
+		wd().expect(label("Renamed")).isAttached();					// The drawing shows the new label.
 	}
 
 	/**
@@ -266,13 +308,13 @@ public class ITMaxGraphPanel extends AbstractWebDriverTest {
 	@Test
 	public void bendingAnEdgeReachesTheModel() throws Exception {
 		wd().openScreen(EditableGraphPage.class);
-		wd().wait(label("The hub stays"));
+		wd().expect(label("The hub stays")).isAttached();
 
-		WebElement edge = wd().findElements(EDGES).get(0);
-		new Actions(wd().driver()).click(edge).perform();
-		new Actions(wd().driver()).dragAndDropBy(edge, -60, 30).perform();
+		Locator edge = edges().first();
+		clickAt(edge);
+		drag(edge, -60, 30);
 
-		wd().wait(logLineContaining("points"));
+		wd().expect(logLineContaining("points")).isAttached();
 	}
 
 	/*----------------------------------------------------------------------*/
@@ -288,38 +330,37 @@ public class ITMaxGraphPanel extends AbstractWebDriverTest {
 	@Test
 	public void undoBringsBackADeletedNodeAndItsEdge() throws Exception {
 		wd().openScreen(GraphEditorPage.class);
-		wd().wait(label("Start here"));
+		wd().expect(label("Start here")).isAttached();
 		drag(paletteItem("Done"), 300, 220);
-		wd().wait(label("Done"));
+		wd().expect(label("Done")).isAttached();
 		connect(label("Start here"), label("Done"));
-		wd().wait(logLineContaining("Connected Start here to Done"));
-		int edges = wd().findElements(EDGES).size();
+		wd().expect(logLineContaining("Connected Start here to Done")).isAttached();
+		int edges = edges().count();
 
 		delete(label("Done"));
-		wd().notPresent(label("Done"));
-		Assert.assertTrue("The edge must have gone with it", wd().findElements(EDGES).size() < edges);
+		wd().expect(label("Done")).not().isAttached();
+		expectFewerThan(edges(), edges);								// The edge must have gone with it.
 
 		wd().cmd().click().on("button_Undo");
-		wd().wait(label("Done"));
-		Assert.assertEquals("And both must come back together", edges, wd().findElements(EDGES).size());
+		wd().expect(label("Done")).isAttached();
+		wd().expect(edges()).hasCount(edges);							// And both come back together.
 	}
 
 	/** What the page made of a palette drop is undone like anything else, and redone again. */
 	@Test
 	public void undoAndRedoOfAPaletteDrop() throws Exception {
 		wd().openScreen(GraphEditorPage.class);
-		wd().wait(label("Start here"));
+		wd().expect(label("Start here")).isAttached();
 
 		drag(paletteItem("Decision?"), 300, 220);
-		wd().wait(label("Decision?"));
+		wd().expect(label("Decision?")).isAttached();
 
 		wd().cmd().click().on("button_Undo");
-		wd().notPresent(label("Decision?"));
+		wd().expect(label("Decision?")).not().isAttached();
 
 		wd().cmd().click().on("button_Redo");
-		wd().wait(label("Decision?"));
-		Assert.assertTrue("The drawing the user started from is never undone away",
-			wd().isPresent(label("Start here")));
+		wd().expect(label("Decision?")).isAttached();
+		wd().expect(label("Start here")).isAttached();				// The drawing the user started from is never undone away.
 	}
 
 	/**
@@ -329,15 +370,16 @@ public class ITMaxGraphPanel extends AbstractWebDriverTest {
 	@Test
 	public void theCtrlZKeystrokeUndoes() throws Exception {
 		wd().openScreen(GraphEditorPage.class);
-		wd().wait(label("Start here"));
+		wd().expect(label("Start here")).isAttached();
 		drag(paletteItem("Done"), 300, 220);
-		wd().wait(label("Done"));
+		wd().expect(label("Done")).isAttached();
 
 		//-- The drawing only gets key events while it has the focus, which a click in it gives it.
-		new Actions(wd().driver()).click(wd().findElement(label("Start here")))
-			.keyDown(Keys.CONTROL).sendKeys("z").keyUp(Keys.CONTROL).perform();
+		clickAt(label("Start here"));
+		wd().page().keyboard().press("Control+z");
+		wd().waitForIdle();
 
-		wd().notPresent(label("Done"));
+		wd().expect(label("Done")).not().isAttached();
 	}
 
 	/*----------------------------------------------------------------------*/
@@ -351,12 +393,13 @@ public class ITMaxGraphPanel extends AbstractWebDriverTest {
 	@Test
 	public void arrangingReportsWhereEverythingEndedUp() throws Exception {
 		wd().openScreen(GraphEditorPage.class);
-		wd().wait(label("Start here"));
+		wd().expect(label("Start here")).isAttached();
 		drag(paletteItem("Task"), 320, 240);
-		wd().wait(logLineContaining("Added a task"));
+		wd().expect(logLineContaining("Added a task")).isAttached();
 
 		wd().cmd().click().on("button_Arrange");
-		wd().wait(logLineContaining("Changed: geometry"));
+		wd().expect(logLineContaining("Changed: geometry of Start here")).isAttached();
+		wd().expect(logLineContaining("Changed: geometry of Task")).isAttached();
 	}
 
 	/**
@@ -367,19 +410,24 @@ public class ITMaxGraphPanel extends AbstractWebDriverTest {
 	@Test
 	public void aReadOnlyDrawingIsArrangedAndTheModelKeepsIt() throws Exception {
 		wd().openScreen(ChangingGraphPage.class);
-		wd().wait(label("Hub"));
-		Point before = locationOf(label("Hub"));
+		wd().expect(label("Hub")).isAttached();
+		BoundingBox before = label("Hub").boundingBox();
 
 		wd().cmd().click().on("button_Arrange");
-		wd().wait(() -> !before.equals(locationOf(label("Hub"))));
-		Point arranged = locationOf(label("Hub"));
+		wd().page().waitForFunction("([xp, x, y]) => {"
+			+ " const e = document.evaluate(xp, document, null, XPathResult.FIRST_ORDERED_NODE_TYPE, null).singleNodeValue;"
+			+ " if(!e) return false;"
+			+ " const r = e.getBoundingClientRect();"
+			+ " return Math.abs(r.x - x) > 0.5 || Math.abs(r.y - y) > 0.5; }",
+			List.of(labelXPath("Hub"), Double.valueOf(before.x), Double.valueOf(before.y)));
+		BoundingBox arranged = label("Hub").boundingBox();
 
 		wd().refresh();
-		wd().wait(label("Hub"));
-		Point rebuilt = locationOf(label("Hub"));
+		wd().expect(label("Hub")).isAttached();
+		BoundingBox rebuilt = label("Hub").boundingBox();
 		Assert.assertTrue("The drawing must come back where the layout left it, not where it started"
-				+ " (was " + before + ", arranged to " + arranged + ", rebuilt at " + rebuilt + ")",
-			Math.abs(arranged.getX() - rebuilt.getX()) <= 3 && Math.abs(arranged.getY() - rebuilt.getY()) <= 3);
+				+ " (was " + before.x + "," + before.y + ", arranged to " + arranged.x + "," + arranged.y + ", rebuilt at " + rebuilt.x + "," + rebuilt.y + ")",
+			Math.abs(arranged.x - rebuilt.x) <= 3 && Math.abs(arranged.y - rebuilt.y) <= 3);
 	}
 
 	/*----------------------------------------------------------------------*/
@@ -394,22 +442,22 @@ public class ITMaxGraphPanel extends AbstractWebDriverTest {
 	@Test
 	public void aPngArrivesAtTheServer() throws Exception {
 		wd().openScreen(ExportGraphPage.class);
-		wd().wait(label("Order arrives"));
+		wd().expect(label("Order arrives")).isAttached();
 
 		wd().cmd().click().on("button_Send_the_PNG_here");
-		wd().wait(exportedLineContaining("The png arrived here"));
-		wd().wait(() -> naturalWidthOfExported() > 0);
+		wd().expect(exportedLineContaining("The png arrived here")).isAttached();
+		waitForExportedImageToLoad();
 	}
 
 	/** The same, in the other format: an svg document, served back and drawn. */
 	@Test
 	public void anSvgArrivesAtTheServer() throws Exception {
 		wd().openScreen(ExportGraphPage.class);
-		wd().wait(label("Order arrives"));
+		wd().expect(label("Order arrives")).isAttached();
 
 		wd().cmd().click().on("button_Send_the_SVG_here");
-		wd().wait(exportedLineContaining("The svg arrived here"));
-		wd().wait(() -> naturalWidthOfExported() > 0);
+		wd().expect(exportedLineContaining("The svg arrived here")).isAttached();
+		waitForExportedImageToLoad();
 	}
 
 	/**
@@ -419,63 +467,43 @@ public class ITMaxGraphPanel extends AbstractWebDriverTest {
 	@Test
 	public void aPictureIsOfTheDrawingAsItIsNow() throws Exception {
 		wd().openScreen(ExportGraphPage.class);
-		wd().wait(label("Ship it"));
+		wd().expect(label("Ship it")).isAttached();
 
 		wd().cmd().click().on("button_Send_the_PNG_here");
-		wd().wait(exportedLineContaining("The png arrived here"));
+		wd().expect(exportedLineContaining("The png arrived here")).isAttached();
 		int before = exportedWidth();
 		Assert.assertTrue("The picture must have a size", before > 0);
 
 		drag(label("Ship it"), 200, 0);
 		wd().cmd().click().on("button_Send_the_PNG_here");
-		wd().wait(() -> exportedWidth() > before);
+		wd().page().waitForFunction("before => {"
+			+ " const p = document.querySelector(\"*[testid='exported'] p\");"
+			+ " const m = p && /(\\d+) by /.exec(p.textContent);"
+			+ " return m != null && parseInt(m[1]) > before; }", Integer.valueOf(before));
 	}
 
-	static private final By EXPORTED_IMAGE = By.cssSelector("*[testid='exported'] img");
-
-	static private By exportedLineContaining(String text) {
-		return By.xpath("//div[@testid='exported']//p[contains(text(),'" + text + "')]");
+	private Locator exportedLineContaining(String text) {
+		return wd().locator("//div[@testid='exported']//p[contains(text(),'" + text + "')]");
 	}
 
-	/** How wide the picture that came back is, as the page reports it, or 0 while there is none. */
+	/** How wide the picture that came back is, as the page reports it. */
 	private int exportedWidth() {
-		try {
-			WebElement element = wd().findElement(By.cssSelector("*[testid='exported'] p"));
-			if(null == element) {
-				return 0;
-			}
-			Matcher matcher = Pattern.compile("(\\d+) by ").matcher(element.getText());
-			return matcher.find() ? Integer.parseInt(matcher.group(1)) : 0;
-		} catch(Exception x) {
-			return 0;                                      // Being replaced by the next picture.
-		}
+		Matcher matcher = Pattern.compile("(\\d+) by ").matcher(wd().getText(wd().locator("*[testid='exported'] p")));
+		return matcher.find() ? Integer.parseInt(matcher.group(1)) : 0;
 	}
 
 	/**
-	 * How wide the browser found the image the server served to be: a picture that did not
-	 * arrive, or arrived broken, is zero wide.
+	 * Waits until the browser has loaded the image the server served: a picture that did not
+	 * arrive, or arrived broken, stays zero wide.
 	 */
-	private int naturalWidthOfExported() {
-		if(!wd().isPresent(EXPORTED_IMAGE)) {
-			return 0;
-		}
-		String width = wd().executeScript("return document.querySelector(\"*[testid='exported'] img\").naturalWidth");
-		return width.isEmpty() ? 0 : Integer.parseInt(width);
+	private void waitForExportedImageToLoad() {
+		wd().page().waitForFunction("() => { const i = document.querySelector(\"*[testid='exported'] img\"); return i != null && i.naturalWidth > 0; }");
 	}
 
-	/** Where what this points at sits on the screen. */
-	private Point locationOf(By what) {
-		WebElement element = wd().findElement(what);
-		if(null == element) {
-			throw new IllegalStateException("Nothing found for " + what);
-		}
-		return element.getLocation();
-	}
+	static private final String CANVAS = ".ui-mxgr-canvas";
 
-	static private final By CANVAS = By.cssSelector(".ui-mxgr-canvas");
-
-	static private By paletteItem(String label) {
-		return By.xpath("//div[contains(@class,'ui-mxgr-pi')][normalize-space(text())='" + label + "']");
+	private Locator paletteItem(String label) {
+		return wd().locator("//div[contains(@class,'ui-mxgr-pi')][normalize-space(text())='" + label + "']");
 	}
 
 
@@ -484,10 +512,17 @@ public class ITMaxGraphPanel extends AbstractWebDriverTest {
 	 * the pointer is over the node, and maxGraph needs a move onto the dot itself before it
 	 * counts as the thing being dragged.
 	 */
-	private void connect(By from, By to) {
-		WebElement source = wd().findElement(from);
-		new Actions(wd().driver()).moveToElement(source).moveToElement(source, 1, 1).perform();
-		WebElement icon = wd().findElement(By.xpath("//div[contains(@class,'ui-mxgr-canvas')]//*[local-name()='image']"));
-		new Actions(wd().driver()).dragAndDrop(icon, wd().findElement(to)).perform();
+	private void connect(Locator from, Locator to) {
+		double[] source = centreOf(from);
+		Mouse mouse = wd().page().mouse();
+		mouse.move(source[0], source[1]);
+		mouse.move(source[0] + 1, source[1] + 1);
+		double[] icon = centreOf(wd().locator("//div[contains(@class,'ui-mxgr-canvas')]//*[local-name()='image']"));
+		double[] target = centreOf(to);
+		mouse.move(icon[0], icon[1]);
+		mouse.down();
+		mouse.move(target[0], target[1], new Mouse.MoveOptions().setSteps(10));
+		mouse.up();
+		wd().waitForIdle();
 	}
 }

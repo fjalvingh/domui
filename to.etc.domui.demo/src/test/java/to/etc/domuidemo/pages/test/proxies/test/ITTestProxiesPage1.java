@@ -1,6 +1,5 @@
 package to.etc.domuidemo.pages.test.proxies.test;
 
-import org.junit.Assert;
 import org.junit.Test;
 import to.etc.domui.webdriver.core.AbstractWebDriverTest;
 import to.etc.domuidemo.pages.test.proxies.ProxyTestPage1.MyValues;
@@ -14,66 +13,54 @@ public class ITTestProxiesPage1 extends AbstractWebDriverTest {
 	public void testText2() throws Exception {
 		POProxyTestPage1 page = new POProxyTestPage1(wd());
 		page.open();
-		String value = page.text2().getValue();
-		Assert.assertTrue("Initial content must be empty", value != null && value.isEmpty());
+		page.text2().expectInput().hasValue("");			// Initial content must be empty
 
-		//-- Set a value
 		page.text2().setValue("Hello");
-		value = page.text2().getValue();
-		Assert.assertEquals("Value should have been set", "Hello", value);
+		page.text2().expectInput().hasValue("Hello");
 
-		Assert.assertFalse("Component must be not readonly", page.text2().isReadonly());
-		Assert.assertFalse("Component must be not readonly", page.text2().isDisabled());
-		Assert.assertTrue("Component must be displayed", page.text2().isDisplayed());
+		page.text2().expectInput().isEditable();
+		page.text2().expectInput().isEnabled();
+		page.text2().expect().isVisible();
 	}
 
 	@Test
 	public void testFixed2() throws Exception {
 		POProxyTestPage1 page = new POProxyTestPage1(wd());
 		page.open();
-		String value = page.cf2().getValue();
-		Assert.assertTrue("Initial content must be empty", value != null && value.isEmpty());
+		page.cf2().expectSelected().hasText("");			// Initial content must be empty
 
-		//-- Set a value
 		page.cf2().setValue("Ozymandias");
-		value = page.cf2().getValue();
-		Assert.assertEquals("Value should have been set", "Ozymandias", value);
+		page.cf2().expectSelected().hasText("Ozymandias");
 
-		Assert.assertFalse("Component must be not readonly", page.cf2().isReadonly());
-		Assert.assertFalse("Component must be not readonly", page.cf2().isDisabled());
-		Assert.assertTrue("Component must be displayed", page.cf2().isDisplayed());
+		page.cf2().expectInput().isEditable();
+		page.cf2().expectInput().isEnabled();
+		page.cf2().expect().isVisible();
 	}
 
 	@Test
 	public void testCheckboxButton() throws Exception {
 		POProxyTestPage1 page = new POProxyTestPage1(wd());
 		page.open();
-		Boolean value = page.cbb().getValue();
-		Assert.assertTrue("Initial content must be false", value != null && !value);
+		page.cbb().expectInput().not().isChecked();		// Initially false
 
-		page.cbb().setValue(true);
-		value = page.cbb().getValue();
-		Assert.assertTrue("New content must be true", value != null && value);
+		page.cbb().setValue(Boolean.TRUE);
+		page.cbb().expectInput().isChecked();
 
 		page.cbb().click();
-		value = page.cbb().getValue();
-		Assert.assertTrue("Click on true must become false", value != null && !value);
+		page.cbb().expectInput().not().isChecked();		// Click on true must make it false
 	}
 
 	@Test
 	public void testCheckbox() throws Exception {
 		POProxyTestPage1 page = new POProxyTestPage1(wd());
 		page.open();
-		Boolean value = page.checkbox().getValue();
-		Assert.assertTrue("Initial content must be false", value != null && !value);
+		page.checkbox().expectInput().not().isChecked();	// Initially false
 
-		page.checkbox().setValue(true);
-		value = page.checkbox().getValue();
-		Assert.assertTrue("New content must be true", value != null && value);
+		page.checkbox().setValue(Boolean.TRUE);
+		page.checkbox().expectInput().isChecked();
 
 		page.checkbox().click();
-		value = page.checkbox().getValue();
-		Assert.assertTrue("Click on true must become false", value != null && !value);
+		page.checkbox().expectInput().not().isChecked();	// Click on true must make it false
 	}
 
 	@Test
@@ -82,12 +69,10 @@ public class ITTestProxiesPage1 extends AbstractWebDriverTest {
 		page.open();
 
 		page.defbtn().click();
-		String value = page.getDefaultButtonValue().getText();
-		Assert.assertEquals("First click should show Ping", "Ping", value);
+		page.getDefaultButtonValue().expect().hasText("Ping");
 
 		page.defbtn().click();
-		value = page.getDefaultButtonValue().getText();
-		Assert.assertEquals("Second click should show Pong", "Pong", value);
+		page.getDefaultButtonValue().expect().hasText("Pong");
 	}
 
 	@Test
@@ -95,14 +80,10 @@ public class ITTestProxiesPage1 extends AbstractWebDriverTest {
 		POProxyTestPage1 page = new POProxyTestPage1(wd());
 		page.open();
 
-		MyValues value = page.ragrou().getValue();
-		Assert.assertNull("Initial value of radio group must be null", value);
+		for(MyValues value : MyValues.values())
+			page.ragrou().expectButton(value).not().isChecked();		// Initially nothing is selected
 
 		page.ragrou().setValue(MyValues.Ozymandias);
-		value = page.ragrou().getValue();
-		Assert.assertEquals("Value set must be correct", MyValues.Ozymandias, value);
+		page.ragrou().expectButton(MyValues.Ozymandias).isChecked();
 	}
-
-
-
 }

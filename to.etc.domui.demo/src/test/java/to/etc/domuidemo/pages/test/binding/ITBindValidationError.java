@@ -1,12 +1,9 @@
 package to.etc.domuidemo.pages.test.binding;
 
-import org.junit.Assert;
 import org.junit.Test;
-import org.openqa.selenium.By;
 import to.etc.domui.webdriver.core.AbstractWebDriverTest;
 import to.etc.domuidemo.pages.test.binding.binderrors.BindvalidationErrorPage;
 
-import java.util.concurrent.TimeUnit;
 
 /**
  * @author <a href="mailto:jal@etc.to">Frits Jalvingh</a>
@@ -18,8 +15,7 @@ final public class ITBindValidationError extends AbstractWebDriverTest {
 		wd().openScreen(BindvalidationErrorPage.class);
 
 		//-- Initially the value shown must be "bad"
-		String value = wd().getValue("text");
-		Assert.assertEquals("The initial value in the control must be correct", "bad", value);
+		wd().expect("text").hasValue("bad");
 
 		//-- Now: enter another (incorrect) value
 		String incorrectValue = "incorrect";
@@ -27,9 +23,9 @@ final public class ITBindValidationError extends AbstractWebDriverTest {
 		wd().cmd().click().on("click");
 
 		//-- We should have a failure
-		wd().wait(By.className("test-failed"), 2, TimeUnit.SECONDS);
+		wd().expect(wd().locator(".test-failed")).isAttached();
 
-		String newval = wd().getValue("text");
-		Assert.assertEquals("The incorrect value entered should still be seen in the control", incorrectValue, newval);
+		//-- And the incorrect value entered should still be seen in the control
+		wd().expect("text").hasValue(incorrectValue);
 	}
 }

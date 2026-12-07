@@ -2,7 +2,6 @@ package to.etc.domuidemo.pages.test.msgbox;
 
 import org.junit.Assert;
 import org.junit.Test;
-import org.openqa.selenium.By;
 import to.etc.domui.webdriver.core.AbstractWebDriverTest;
 
 /**
@@ -18,7 +17,7 @@ public class ITTestMsgBox extends AbstractWebDriverTest {
 	@Test
 	public void noScrollBarOnSimpleInput2() throws Exception {
 		wd().openScreen(TestMsg2Box1.class);
-		Assert.assertFalse("There should not be a scrollbar", wd().isScrollbarPresent(By.className("ui-mbx-top")));
+		Assert.assertFalse("There should not be a scrollbar", wd().isScrollbarPresent(wd().locator(".ui-mbx-top")));
 	}
 
 	/**
@@ -27,7 +26,7 @@ public class ITTestMsgBox extends AbstractWebDriverTest {
 	@Test
 	public void noScrollBarOnLargeText2() throws Exception {
 		wd().openScreen(TestMsg2Box2.class);
-		Assert.assertFalse("There should not be a scrollbar", wd().isScrollbarPresent(By.className("ui-mbx-top")));
+		Assert.assertFalse("There should not be a scrollbar", wd().isScrollbarPresent(wd().locator(".ui-mbx-top")));
 	}
 
 	/**
@@ -37,7 +36,7 @@ public class ITTestMsgBox extends AbstractWebDriverTest {
 	@Test
 	public void noScrollBarOnLargeTextWithWidthSet() throws Exception {
 		wd().openScreen(TestMsg2Box3.class);
-		Assert.assertFalse("There should not be a scrollbar", wd().isScrollbarPresent(By.className("ui-mbx-top")));
+		Assert.assertFalse("There should not be a scrollbar", wd().isScrollbarPresent(wd().locator(".ui-mbx-top")));
 	}
 
 	/**
@@ -46,7 +45,7 @@ public class ITTestMsgBox extends AbstractWebDriverTest {
 	@Test
 	public void noScrollBarOnLargeTextWithSize1() throws Exception {
 		wd().openScreen(TestMsg2Box4.class);
-		Assert.assertFalse("There should not be a scrollbar", wd().isScrollbarPresent(By.className("ui-mbx-top")));
+		Assert.assertFalse("There should not be a scrollbar", wd().isScrollbarPresent(wd().locator(".ui-mbx-top")));
 	}
 
 	/**
@@ -55,7 +54,7 @@ public class ITTestMsgBox extends AbstractWebDriverTest {
 	@Test
 	public void needScrollBarOnVeryLargeTextWithSize1() throws Exception {
 		wd().openScreen(TestMsg2Box5.class);
-		Assert.assertTrue("There SHOULD BE a scrollbar", wd().isScrollbarPresent(By.className("ui-mbx-top")));
+		Assert.assertTrue("There SHOULD BE a scrollbar", wd().isScrollbarPresent(wd().locator(".ui-mbx-top")));
 	}
 
 	/**
@@ -64,7 +63,7 @@ public class ITTestMsgBox extends AbstractWebDriverTest {
 	@Test
 	public void needScrollBarOnVeryLargeDivWithSize1() throws Exception {
 		wd().openScreen(TestMsg2Box6.class);
-		Assert.assertTrue("There SHOULD BE a scrollbar", wd().isScrollbarPresent(By.className("ui-mbx-top")));
+		Assert.assertTrue("There SHOULD BE a scrollbar", wd().isScrollbarPresent(wd().locator(".ui-mbx-top")));
 	}
 
 }

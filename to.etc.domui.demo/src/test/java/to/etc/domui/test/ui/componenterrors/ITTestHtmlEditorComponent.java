@@ -1,10 +1,8 @@
 package to.etc.domui.test.ui.componenterrors;
 
-import org.eclipse.jdt.annotation.NonNull;
 import org.junit.Assert;
 import org.junit.Test;
-import org.openqa.selenium.By;
-import org.openqa.selenium.WebElement;
+import com.microsoft.playwright.Locator;
 import to.etc.domui.webdriver.core.AbstractWebDriverTest;
 import to.etc.domui.webdriver.core.ScreenInspector;
 import to.etc.domuidemo.pages.test.componenterrors.HtmlEditorTestPage;
@@ -30,9 +28,7 @@ public class ITTestHtmlEditorComponent extends AbstractWebDriverTest {
 		wd().cmd().click().on("button_validate");
 
 		ScreenInspector inspector = wd().screenInspector();
-		if(null == inspector)
-			return;
-		WebElement two = findEditorElement("twoText");
+		Locator two = findEditorElement("twoText");
 		BufferedImage bi = inspector.elementScreenshot(two);
 		//ImageIO.write(bi, "png", new File("/tmp/test.png"));
 		Assert.assertTrue("The background of the control should be red because it is in error", TestHelper.isReddish(bi));
@@ -41,24 +37,18 @@ public class ITTestHtmlEditorComponent extends AbstractWebDriverTest {
 		wd().refresh();
 
 		inspector = wd().screenInspector();
-		if(null == inspector)
-			throw new IllegalStateException();
 		two = findEditorElement("twoText");
 		bi = inspector.elementScreenshot(two);
 		//ImageIO.write(bi, "png", new File("/tmp/test.png"));
 		Assert.assertTrue("The background of the control should be red because it is in error after screen refresh", TestHelper.isReddish(bi));
 	}
 
-	@NonNull
-	private WebElement findEditorElement(String testid) {
-		WebElement two = wd().findElement(testid);
-		if(null == two)
-			throw new IllegalStateException("Cannot find element with testid " + testid);
-		String id = two.getAttribute("id");
-		WebElement lay = wd().findElement(By.id(id + "-wysiwyg-iframe"));
-		if(null == lay)
-			throw new IllegalStateException("Cannot find the htmleditor's iframe for testid=" + testid);
-		return lay;
+	/**
+	 * The iframe the html editor with this test id shows its text in.
+	 */
+	private Locator findEditorElement(String testid) {
+		String id = wd().getAttribute(testid, "id");
+		return wd().locator("[id='" + id + "-wysiwyg-iframe']");
 	}
 
 }

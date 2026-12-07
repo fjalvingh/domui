@@ -113,7 +113,7 @@
 		</dependency>
 		<dependency>
 			<groupId>to.etc.domui</groupId>
-			<artifactId>to.etc.domui.selenium</artifactId>
+			<artifactId>to.etc.domui.playwright</artifactId>
 		</dependency>
 		<dependency>
 			<groupId>to.etc.domui</groupId>
@@ -142,39 +142,6 @@
 		<!--<groupId>org.eclipse.jetty</groupId>-->
 		<!--<artifactId>jetty-servlets</artifactId>-->
 		<!--</dependency>-->
-
-		<dependency>
-			<artifactId>okio</artifactId>
-			<groupId>com.squareup.okio</groupId>
-			<scope>test</scope>
-		</dependency>
-
-		<dependency>
-			<groupId>org.seleniumhq.selenium</groupId>
-			<artifactId>selenium-java</artifactId>
-			<exclusions>
-				<exclusion>
-					<artifactId>okio</artifactId>
-					<groupId>com.squareup.okio</groupId>
-				</exclusion>
-				<exclusion>
-					<groupId>com.google.code.findbugs</groupId>
-					<artifactId>jsr305</artifactId>
-				</exclusion>
-				<exclusion>
-					<groupId>xml-apis</groupId>
-					<artifactId>xml-apis</artifactId>
-				</exclusion>
-				<exclusion>
-					<groupId>xml-apis</groupId>
-					<artifactId>xml-apis-ext</artifactId>
-				</exclusion>
-				<exclusion>
-					<groupId>xalan</groupId>
-					<artifactId>xalan</artifactId>
-				</exclusion>
-			</exclusions>
-		</dependency>
 
 		<!-- Test dependencies  -->
 		<dependency>
@@ -320,7 +287,7 @@
 				<groupId>org.eclipse.jetty</groupId>
 				<artifactId>jetty-maven-plugin</artifactId>
 				<configuration>
-					<!-- Enable TestUI mode on the server to make Selenium tests run. -->
+					<!-- Enable TestUI mode on the server to make the browser tests run. -->
 					<systemProperties>
 						<domui.testui>true</domui.testui>
 						<domui.selenium>true</domui.selenium>

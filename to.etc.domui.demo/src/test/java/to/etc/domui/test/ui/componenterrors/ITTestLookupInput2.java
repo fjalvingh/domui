@@ -2,14 +2,11 @@ package to.etc.domui.test.ui.componenterrors;
 
 import org.junit.Assert;
 import org.junit.Test;
-import org.openqa.selenium.WebElement;
 import to.etc.domui.webdriver.core.AbstractWebDriverTest;
 import to.etc.domui.webdriver.core.ScreenInspector;
 import to.etc.domuidemo.pages.test.componenterrors.LookupInput2TestPage;
 
-import javax.imageio.ImageIO;
 import java.awt.image.BufferedImage;
-import java.io.File;
 
 /**
  * @author <a href="mailto:jal@etc.to">Frits Jalvingh</a>
@@ -30,21 +27,14 @@ public class ITTestLookupInput2 extends AbstractWebDriverTest {
 		wd().cmd().click().on("button_validate");
 
 		ScreenInspector inspector = wd().screenInspector();
-		if(null == inspector)
-			return;
-		BufferedImage bi = inspector.elementScreenshot("one");
-		//ImageIO.write(bi, "png", new File("/tmp/test.png"));
+		BufferedImage bi = inspector.elementScreenshot(wd().byId("one"));
 		Assert.assertTrue("The background of the control should be red because it is in error", TestHelper.isReddish(bi));
 
 		//-- Reload the screen, and it should remain red
 		wd().refresh();
 
 		inspector = wd().screenInspector();
-		if(null == inspector)
-			throw new IllegalStateException();
-		bi = inspector.elementScreenshot("one");
-		File file = new File("/tmp/testShowBindingError-" + System.currentTimeMillis() + ".png");
-		ImageIO.write(bi, "png", file);
+		bi = inspector.elementScreenshot(wd().byId("one"));
 		Assert.assertTrue("The background of the control should be red because it is in error after screen refresh", TestHelper.isReddish(bi));
 	}
 
@@ -57,11 +47,8 @@ public class ITTestLookupInput2 extends AbstractWebDriverTest {
 		wd().openScreen(LookupInput2TestPage.class);
 
 		wd().cmd().click().on("one-lookup");
-		Thread.sleep(1000);
 
 		//-- The lookup cannot be in error state.
-		WebElement one = wd().getElement("one");
-		String aClass = one.getAttribute("class");
-		Assert.assertFalse("The input control should not be in error state", aClass.contains("ui-input-err"));
+		wd().expect("one").not().containsClass("ui-input-err");
 	}
 }

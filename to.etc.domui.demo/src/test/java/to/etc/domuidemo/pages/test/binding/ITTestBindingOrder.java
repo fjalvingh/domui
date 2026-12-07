@@ -1,9 +1,8 @@
 package to.etc.domuidemo.pages.test.binding;
 
-import org.junit.Assert;
 import org.junit.Ignore;
 import org.junit.Test;
-import org.openqa.selenium.By;
+import com.microsoft.playwright.Locator;
 import to.etc.domui.webdriver.core.AbstractWebDriverTest;
 import to.etc.domuidemo.pages.test.binding.conversion.BindingConversionTestForm;
 import to.etc.domuidemo.pages.test.binding.order1.BindingTypeForm1;
@@ -17,6 +16,10 @@ import to.etc.domuidemo.pages.test.binding.order1.TestBindingOrder1;
  *         Created on 15-3-17.
  */
 final public class ITTestBindingOrder extends AbstractWebDriverTest {
+	/** The selected option of the select with this test id. */
+	private Locator selected(String testid) {
+		return wd().byId(testid).locator("option:checked");
+	}
 
 	/**
 	 * Two bindings that influence each order should work.
@@ -28,22 +31,18 @@ final public class ITTestBindingOrder extends AbstractWebDriverTest {
 
 		//-- Switching country should switch city
 		wd().select("country", "Netherlands");
-		String city = wd().selectGetSelectedLabel("city");
-		Assert.assertEquals("Amsterdam", city);
+		wd().expect(selected("city")).hasText("Amsterdam");
 
 		wd().select("country", "USA");
-		city = wd().selectGetSelectedLabel("city");
-		Assert.assertEquals("New York", city);
+		wd().expect(selected("city")).hasText("New York");
 
 		//-- Switching city to a city in another country should  change country
 		wd().select("city", "Lelystad");
-		city = wd().selectGetSelectedLabel("country");
-		Assert.assertEquals("Netherlands", city);
+		wd().expect(selected("country")).hasText("Netherlands");
 
 		//-- Switching city to another in the same country
 		wd().select("city", "Amsterdam");
-		city = wd().selectGetSelectedLabel("country");
-		Assert.assertEquals("Netherlands", city);
+		wd().expect(selected("country")).hasText("Netherlands");
 	}
 
 
@@ -54,8 +53,7 @@ final public class ITTestBindingOrder extends AbstractWebDriverTest {
 	@Test
 	public void testBindingTypes1() throws Exception {
 		wd().openScreen(BindingTypeForm1.class);
-		String text = wd().getHtmlText(By.cssSelector(".exc-exception-type"));
-		wd().assertTrue("Should have thrown an exception", text.contains("BindingDefinitionException"));
+		wd().expect(wd().locator(".exc-exception-type")).containsText("BindingDefinitionException");
 	}
 
 
@@ -71,8 +69,7 @@ final public class ITTestBindingOrder extends AbstractWebDriverTest {
 	public void testBindingConverter1() throws Exception {
 		wd().openScreen(BindingConversionTestForm.class);
 		wd().cmd().click().on("button_click");
-		String result = wd().getHtmlText("result");
-		wd().assertEquals(result, "");
+		wd().expect("result").isEmpty();
 	}
 
 	/**
@@ -83,8 +80,7 @@ final public class ITTestBindingOrder extends AbstractWebDriverTest {
 		wd().openScreen(BindingConversionTestForm.class);
 		wd().cmd().type("123").on("value", "input");
 		wd().cmd().click().on("button_click");
-		String result = wd().getHtmlText("result");
-		wd().assertEquals(result, "123");
+		wd().expect("result").hasText("123");
 	}
 
 	/**
@@ -96,10 +92,7 @@ final public class ITTestBindingOrder extends AbstractWebDriverTest {
 		wd().openScreen(BindingConversionTestForm.class);
 		wd().cmd().type("123abc").on("value", "input");
 		wd().cmd().click().on("button_click");
-		wd().waitForElementVisible(By.className("ui-emd-error"));
-		String result = wd().getHtmlText(By.className("ui-emd-error"));
-		wd().assertTrue("There must be an error message", result.contains("123abc"));
-		System.out.println(">> " + result);
+		wd().expect(wd().locator(".ui-emd-error")).containsText("123abc");
 	}
 
 	/**
@@ -110,8 +103,7 @@ final public class ITTestBindingOrder extends AbstractWebDriverTest {
 	public void testBindingConverter4() throws Exception {
 		wd().openScreen(BindingConversionTestForm.class);
 		wd().cmd().click().on("button_setvalue");
-		String result = wd().getElement("value", "input").getAttribute("value");
-		wd().assertEquals(result, "987");
+		wd().expect(wd().byId("value", "input")).hasValue("987");
 	}
 
 	/**
@@ -125,12 +117,10 @@ final public class ITTestBindingOrder extends AbstractWebDriverTest {
 		//-- First enter 123
 		wd().cmd().type("123").on("value", "input");
 		wd().cmd().click().on("button_click");
-		String result = wd().getHtmlText("result");
-		wd().assertEquals(result, "123");
+		wd().expect("result").hasText("123");
 		wd().cmd().click().on("button_setnull");
 
-		result = wd().getElement("value", "input").getAttribute("value");
-		wd().assertEquals(result, "");
+		wd().expect(wd().byId("value", "input")).hasValue("");
 	}
 
 	/**
@@ -140,8 +130,7 @@ final public class ITTestBindingOrder extends AbstractWebDriverTest {
 	@Test
 	public void testDoNotBindDottedControlPath() throws Exception {
 		wd().openScreen(DoNotBindControlDottedTestPage.class);
-		String text = wd().getText(By.cssSelector(".exc-exception-type"));
-		wd().assertTrue("Should have thrown an exception", text.contains("ProgrammerErrorException"));
+		wd().expect(wd().locator(".exc-exception-type")).containsText("ProgrammerErrorException");
 	}
 
 }

@@ -1,18 +1,12 @@
 package to.etc.domui.test.ui.componenterrors;
 
+import com.microsoft.playwright.Locator;
 import org.junit.Assert;
-import org.junit.Assume;
 import org.junit.Before;
 import org.junit.Ignore;
 import org.junit.Test;
-import org.openqa.selenium.By;
-import org.openqa.selenium.WebElement;
 import to.etc.domui.webdriver.core.AbstractWebDriverTest;
-import to.etc.domui.webdriver.core.ChromeExtender;
-import to.etc.domui.webdriver.core.MyChromeDriver;
 import to.etc.domuidemo.pages.test.componenterrors.LookupInput2TestPage;
-
-import java.io.File;
 
 /**
  * @author <a href="mailto:jal@etc.to">Frits Jalvingh</a>
@@ -31,68 +25,54 @@ public class ITTestLookupInput2Layout extends AbstractWebDriverTest {
 	@Test
 	public void testOneLineForOne() throws Exception {
 		//-- Both one and two must use only one line
-		WebElement one = wd().getElement("one");
-		Assert.assertTrue("Control one must span one line", one.getSize().height < 30);
+		Locator one = wd().byId("one");
+		Assert.assertTrue("Control one must span one line", AbstractLayoutTest.box(one).height < 30);
 	}
 
 	@Ignore("While redesigning")
 	@Test
 	public void testOneLineForTwo() throws Exception {
-		WebElement two = wd().getElement("two");
-		Assert.assertTrue("Control two must span one line", two.getSize().height < 30);
+		Locator two = wd().byId("two");
+		Assert.assertTrue("Control two must span one line", AbstractLayoutTest.box(two).height < 30);
 	}
 
 	@Ignore("Fails currently")
 	@Test
 	public void testOneCannotHaveInput() throws Exception {
 		//-- One must not contain an input
-		WebElement one = wd().getElement("one");
-		Assert.assertTrue("One cannot have 'input' because it has no QuickSearch", one.findElements(By.tagName("input")).isEmpty());
+		Locator one = wd().byId("one");
+		wd().expect(one.locator("input")).hasCount(0);
 	}
 
 	@Test
 	public void testTwoMustHaveInput() throws Exception {
 		//-- Two MUST have an input
-		WebElement two = wd().getElement("two");
-		Assert.assertTrue("Two must have 'input' because it HAS QuickSearch", two.findElements(By.tagName("input")).size() == 1);
+		Locator two = wd().byId("two");
+		wd().expect(two.locator("input")).hasCount(1);
 	}
 
 	@Ignore("While redesigning")
 	@Test
 	public void labelMustBeAlignedOne() throws Exception {
-		WebElement one = wd().getElement("one");
-		WebElement label = AbstractLayoutTest.findFormLabelFor(one);
-		Assert.assertEquals("Label and control for ONE must be on same Y", label.getLocation().getY(), one.getLocation().getY());
+		Locator one = wd().byId("one");
+		Locator label = AbstractLayoutTest.findFormLabelFor(one);
+		Assert.assertEquals("Label and control for ONE must be on same Y", AbstractLayoutTest.box(label).y, AbstractLayoutTest.box(one).y, 0.0);
 	}
 
 	@Ignore("While redesigning")
 	@Test
 	public void labelMustBeAlignedTwo() throws Exception {
-		WebElement two = wd().getElement("two");
-		WebElement label = AbstractLayoutTest.findFormLabelFor(two);
+		Locator two = wd().byId("two");
+		Locator label = AbstractLayoutTest.findFormLabelFor(two);
 
-		Assert.assertEquals("Label and control for TWO must be on same Y", label.getLocation().getY(), two.getLocation().getY());
+		Assert.assertEquals("Label and control for TWO must be on same Y", AbstractLayoutTest.box(label).y, AbstractLayoutTest.box(two).y, 0.0);
 	}
 
 	@Ignore("While redesigning")
 	@Test
 	public void labelMustBeAlignedFontTwo() throws Exception {
-		WebElement two = wd().getElement("two");
-		WebElement label = AbstractLayoutTest.findFormLabelFor(two);
-		Assert.assertEquals("Label and control for TWO must be on same Y", label.getLocation().getY(), two.getLocation().getY());
-	}
-
-	/**
-	 * Not about the control at all: it checks that the Chrome extender can take a
-	 * screenshot of whatever screen is loaded.
-	 */
-	@Test
-	public void testChromeExtension() throws Exception {
-		Assume.assumeTrue("Test only valid when running chrome", wd().driver() instanceof MyChromeDriver);
-
-		ChromeExtender xx = new ChromeExtender((MyChromeDriver) wd().driver());
-		File f = File.createTempFile("screen-", ".png");
-		xx.takeScreenshot(f);
-		f.delete();
+		Locator two = wd().byId("two");
+		Locator label = AbstractLayoutTest.findFormLabelFor(two);
+		Assert.assertEquals("Label and control for TWO must be on same Y", AbstractLayoutTest.box(label).y, AbstractLayoutTest.box(two).y, 0.0);
 	}
 }
