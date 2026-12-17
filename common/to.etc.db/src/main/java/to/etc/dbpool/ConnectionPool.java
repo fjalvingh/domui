@@ -589,7 +589,7 @@ final public class ConnectionPool {
 				return null;
 			ps = dbc.createStatement();
 			rs = ps.executeQuery(sql);
-			//			MSG.msg("checkConnection: check okay");
+			dbc.rollback();                            // End the transaction the check started, so the user's first statement starts a fresh one
 			return null;
 		} catch(SQLException ex) {
 			//			MSG.msg("CheckConnection failed, "+ex.toString());
