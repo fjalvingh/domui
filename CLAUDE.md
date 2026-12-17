@@ -8,36 +8,39 @@ DomUI is a server-side Java UI framework library. The main development branch is
 
 ## Build Commands
 
-Use `mvn21` instead of `mvn` to ensure correct Java 21 environment:
+Use `mvn21` instead of `mvn` to ensure correct Java 21 environment. Never `install`, and always add `-am`
+when using `-pl`: otherwise the other modules come from the local Maven repo instead of their `target/`
+directories, and may be stale.
 
 ```bash
 # Full build
-mvn21 clean install
+mvn21 package
 
 # Build without tests
-mvn21 clean install -DskipTests
+mvn21 package -DskipTests
 
-# Compile specific module
-mvn21 compile -pl to.etc.domui
-
-# Compile module with dependencies
+# Compile a module with its dependencies
+mvn21 compile -pl to.etc.domui -am
 mvn21 compile -pl integrations/to.etc.domui.hibutil -am
 ```
 
 ## Running Tests
 
+With `-am`, `-Dtest` also applies to the dependency modules, which have no such test: add
+`-Dsurefire.failIfNoSpecifiedTests=false`.
+
 ```bash
 # Run all tests in a module
-mvn21 test -pl to.etc.domui.demo
+mvn21 test -pl to.etc.domui.demo -am
 
 # Run specific test class
-mvn21 test -pl to.etc.domui.demo -Dtest=TestDbQCriteria
+mvn21 test -pl to.etc.domui.demo -am -Dtest=TestDbQCriteria -Dsurefire.failIfNoSpecifiedTests=false
 
 # Run specific test method
-mvn21 test -pl to.etc.domui.demo -Dtest=TestDbQCriteria#testExistsWith2ListsInSubquery
+mvn21 test -pl to.etc.domui.demo -am -Dtest=TestDbQCriteria#testExistsWith2ListsInSubquery -Dsurefire.failIfNoSpecifiedTests=false
 
 # Run tests matching pattern
-mvn21 test -pl to.etc.domui.demo -Dtest="TestDbQCriteria#testExists*"
+mvn21 test -pl to.etc.domui.demo -am -Dtest="TestDbQCriteria#testExists*" -Dsurefire.failIfNoSpecifiedTests=false
 ```
 
 ## Module Structure
