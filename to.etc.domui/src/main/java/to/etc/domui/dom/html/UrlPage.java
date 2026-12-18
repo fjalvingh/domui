@@ -39,6 +39,8 @@ import to.etc.domui.logic.LogicContextImpl;
 import to.etc.domui.server.DomApplication;
 import to.etc.domui.server.IRequestContext;
 import to.etc.domui.server.RequestContextImpl;
+import to.etc.domui.state.IPageParameters;
+import to.etc.domui.state.PageParameters;
 import to.etc.domui.state.UIContext;
 import to.etc.domui.state.UIGoto;
 import to.etc.domui.state.WindowSession;
@@ -194,6 +196,21 @@ public class UrlPage extends AbstractPage {
 			getPage().getConversation().setAttribute(LogicContextImpl.class.getName(), lc);
 		}
 		return lc;
+	}
+
+	/**
+	 * Replace the URL parameters of this page without leaving it; see {@link Page#replacePageParameters(IPageParameters)}.
+	 */
+	public void replaceUrlParameters(@NonNull IPageParameters parameters) throws Exception {
+		getPage().replacePageParameters(parameters);
+	}
+
+	/**
+	 * Replace the URL parameters of this page without leaving it, given as for {@link PageParameters#PageParameters(Object...)};
+	 * see {@link Page#replacePageParameters(IPageParameters)}.
+	 */
+	public void replaceUrlParameters(@NonNull Object... parameters) throws Exception {
+		getPage().replacePageParameters(new PageParameters(parameters));
 	}
 
 	public void forceReloadData() throws Exception {

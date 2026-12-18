@@ -17,6 +17,7 @@ import to.etc.domuidemo.pages.test.componenterrors.SearchPanel2TestPage;
 import to.etc.domuidemo.pages.test.componenterrors.Text2LayoutTestPage;
 import to.etc.domuidemo.pages.test.proxies.ProxyTestPage1;
 import to.etc.domuidemo.pages.test.rxjava.RxTimePage;
+import to.etc.domuidemo.pages.test.state.ReplaceUrlParametersPage;
 import to.etc.domuidemo.pages.test.uitest.OrderEntryTestPage;
 
 /**
@@ -56,6 +57,7 @@ public class JUnitTestMenuPage extends MenuPage {
 		addLink(TestSearchAsYouTypeBindingPage.class, "SearchAsYouType binding without exceptions");
 		addLink(Click2HandlerPage.class, "A click handler that gets the click position and the modifier keys");
 		addLink(AddRemoveClickHandlerPage.class, "A click handler added to and removed from a rendered node");
+		addLink(ReplaceUrlParametersPage.class, "A page replaces its URL parameters without leaving the page");
 		addLink(RxTimePage.class, "RxJava: the subscription must be disposed when the page is destroyed");
 
 		addCaption("Pages the testing documentation walks through");

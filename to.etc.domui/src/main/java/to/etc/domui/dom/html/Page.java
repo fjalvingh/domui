@@ -397,6 +397,32 @@ import java.util.stream.Collectors;
 		throw new IllegalStateException("The page is not initialized??");
 	}
 
+	/**
+	 * Replace the parameters of this page, the current page of the request, without leaving it: the page stays as it
+	 * is, and from now on it is the page with the new parameters. A refresh of the browser, a move back to it from a
+	 * page shown after it, and anything that reads its parameters then see the new ones, and the browser shows the new
+	 * URL without a new history entry. A page uses this when what it shows got a new identity, such as a new record
+	 * that was saved and from now on is opened by its id.
+	 * <p>
+	 * The page must be able to take the new parameters as if it was opened with them: they are injected again when
+	 * the page is reloaded or rebuilt. Like the parameters the page was opened with, the new ones cannot be changed.
+	 */
+	public void replacePageParameters(@NonNull IPageParameters parameters) throws Exception {
+		if(isShelved() || UIContext.internalGetPage() != this)
+			throw new IllegalStateException("Only the current page of a request can replace its parameters");
+		IPageParameters old = getPageParameters();
+		PageParameters pp = new PageParameters(parameters);
+
+		//-- What comes from the request, not from the page: keep it, as a request for the new URL has it too
+		pp.setUrlContextString(old.getUrlContextString());
+		pp.inputPath(old.getInputPath());
+		pp.browserVersion(old.getBrowserVersion());
+		pp.themeVariant(old.getThemeVariantName());
+		pp.setReadOnly();
+		m_pageParameters = pp;
+		getConversation().getWindowSession().internalPageParametersReplaced(this);
+	}
+
 	public int getRequestCounter() {
 		return m_requestCounter;
 	}

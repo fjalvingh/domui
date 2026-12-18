@@ -566,7 +566,15 @@ final public class WindowSession {
 	}
 
 	void generateRedirect(@NonNull RequestContextImpl ctx, @NonNull Page to, boolean ajax) throws Exception {
-		//-- Send a "redirect" to the new page;
+		generateRedirect(ctx, getPageUrl(ctx, to), ajax);
+	}
+
+	/**
+	 * The URL of a page as a redirect to it uses it: the page with its parameters, in its conversation. Parameters too
+	 * large for a URL are kept in the conversation, and the URL refers to them.
+	 */
+	@NonNull
+	private String getPageUrl(@NonNull RequestContextImpl ctx, @NonNull Page to) throws Exception {
 		StringBuilder sb = new StringBuilder();
 
 		//-- Create the path URL
@@ -604,7 +612,19 @@ final public class WindowSession {
 		if(pp != null) {
 			DomUtil.addUrlParameters(sb, pp, false);
 		}
-		generateRedirect(ctx, sb.toString(), ajax);
+		return sb.toString();
+	}
+
+	/**
+	 * The current page replaced its parameters ({@link Page#replacePageParameters(IPageParameters)}): the browser
+	 * shows the URL a redirect to the page would now use, without a new history entry, so that a refresh, a bookmark
+	 * or a copied URL finds the page with its new parameters.
+	 */
+	public void internalPageParametersReplaced(@NonNull Page page) throws Exception {
+		RequestContextImpl ctx = (RequestContextImpl) UIContext.getRequestContext();
+		String url = ApplicationRequestHandler.getBrowserUrl(ctx, getPageUrl(ctx, page));
+		page.getBody().appendJavascript("history.replaceState(history.state, '', " + StringTool.strToJavascriptString(url, false) + ");");
+		saveWindowState();
 	}
 
 	private void generateRedirect(@NonNull final RequestContextImpl ctx, @NonNull final String url, boolean ajax) throws Exception {

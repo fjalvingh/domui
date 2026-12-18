@@ -105,15 +105,9 @@ final public class ApplicationRequestHandler implements IFilterRequestHandler {
 	 * Generate an AJAX redirect command. Should be used by all COMMAND actions.
 	 */
 	static public void generateAjaxRedirect(RequestContextImpl ctx, String url) throws Exception {
-		if(!url.startsWith("/") && !url.startsWith("http")) {
-			url = "/" + ctx.getRequestResponse().getWebappContext() + url;
-		}
-		IRequestResponse rr = ctx.getRequestResponse();
-		if(rr.getXssChecker().isXss(url))
-			throw new IllegalStateException("Invalid TO url generated");
+		url = getBrowserUrl(ctx, url);
 		if(LOG.isInfoEnabled())
 			LOG.info("redirecting to " + url);
-		url = appendPersistedParameters(url, ctx);
 
 		//-- Output all headers
 		ctx.renderResponseHeaders(null);
@@ -122,6 +116,20 @@ final public class ApplicationRequestHandler implements IFilterRequestHandler {
 		out.tag("redirect");
 		out.attr("url", url);
 		out.endAndCloseXmltag();
+	}
+
+	/**
+	 * The URL as the browser is sent to it by an AJAX redirect: absolute within the server, checked against XSS, with
+	 * the persisted parameters added.
+	 */
+	static public String getBrowserUrl(RequestContextImpl ctx, String url) {
+		if(!url.startsWith("/") && !url.startsWith("http")) {
+			url = "/" + ctx.getRequestResponse().getWebappContext() + url;
+		}
+		IRequestResponse rr = ctx.getRequestResponse();
+		if(rr.getXssChecker().isXss(url))
+			throw new IllegalStateException("Invalid TO url generated");
+		return appendPersistedParameters(url, ctx);
 	}
 
 	private static String appendPersistedParameters(String url, RequestContextImpl ctx) {
