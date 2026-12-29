@@ -33,6 +33,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.TreeSet;
 import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.function.Function;
 import java.util.logging.Logger;
 import java.util.stream.Collectors;
 
@@ -645,78 +646,102 @@ public class JDBCReverser implements Reverser {
 	}
 
 	/**
-	 * Reverse-engineer all PK -> FK relations.
+	 * Reverse-engineer all PK -> FK relations where the table is the parent. A relation whose
+	 * child table lies in a schema that is not being reversed, or whose table or columns cannot be
+	 * found, is skipped with a warning.
 	 */
 	protected void reverseRelations(@NonNull Connection dbc, DbTable t, boolean appendalways) throws Exception {
-		ResultSet rs = null;
-		try {
-			String name = null;
-			rs = dbc.getMetaData().getExportedKeys(t.getSchema().getInternalCatalogName(), t.getSchema().getInternalSchemaName(), t.getName());
+		for(List<ExportedKeyColumn> key : loadExportedKeys(dbc, t)) {
+			DbRelation rel = createRelation(t, key, this::findSchema);
+			if(null != rel)
+				addParentRelation(t, rel, appendalways);
+		}
+	}
+
+	/**
+	 * Reads the exported keys of the table, and returns them grouped per foreign key, each group
+	 * ordered by KEY_SEQ.
+	 */
+	@NonNull
+	private List<List<ExportedKeyColumn>> loadExportedKeys(@NonNull Connection dbc, @NonNull DbTable t) throws Exception {
+		List<List<ExportedKeyColumn>> keyList = new ArrayList<>();
+		try(ResultSet rs = dbc.getMetaData().getExportedKeys(t.getSchema().getInternalCatalogName(), t.getSchema().getInternalSchemaName(), t.getName())) {
+			List<ExportedKeyColumn> current = null;
 			int lastord = -1;
-			DbRelation rel = null;
 			while(rs.next()) {
 				recordLoaded();
-				String fkSchemaName = rs.getString("FKTABLE_SCHEM");
-				String pkSchemaName = rs.getString("PKTABLE_SCHEM");
-
-				DbSchema fkSchema = findSchema(fkSchemaName);
-				DbSchema pkSchema = findSchema(pkSchemaName);
-
-				String fktname = rs.getString("FKTABLE_NAME");
 				String pktname = rs.getString("PKTABLE_NAME");
-				String fkcname = rs.getString("FKCOLUMN_NAME");
-				String pkcname = rs.getString("PKCOLUMN_NAME");
-				String fkname = rs.getString("FK_NAME");
-
-				if(fkname != null && !fkname.isEmpty())
-					name = fkname;
-
-				int ord = rs.getInt("KEY_SEQ");
 				if(!pktname.equals(t.getName()))
 					throw new IllegalStateException("JDBC driver trouble: getExportedKeys returned key from table " + pktname + " while asking for table " + t.getName());
 
-				int updr = rs.getInt("UPDATE_RULE");
-				int delr = rs.getInt("DELETE_RULE");
-
-				if(null == pkSchema) {
-					report(ReverserOption.ReverseRelations, ProgressType.Error,  "Missing schema '" + pkSchemaName + "' for table " + t + " in relation " + fkSchemaName + "." + fktname + " >- " + pkSchemaName + "." + pktname);
-					continue;
+				//-- A KEY_SEQ that does not increase starts the next foreign key
+				int ord = rs.getInt("KEY_SEQ");
+				if(current == null || ord <= lastord) {
+					current = new ArrayList<>();
+					keyList.add(current);
 				}
-				if(null == fkSchema) {
-					report(ReverserOption.ReverseRelations, ProgressType.Error, "Missing schema '" + fkSchemaName + "' for table " + t + " in relation " + fkSchemaName + "." + fktname + " >- " + pkSchemaName + "." + pktname);
-					continue;
-				}
-				//-- Find FK table and column and PK column referred to
-				DbTable fkt = fkSchema.getTable(fktname);
-				DbColumn fkc = fkt.getColumn(fkcname);
-				DbColumn pkc = t.getColumn(pkcname);
-
-				//-- If this is a new sequence start a new relation else add to current,
-				if(lastord == -1 || ord <= lastord) {
-					//-- New relation.
-					rel = new DbRelation(t, fkt, decodeUpdateInt(updr), decodeUpdateInt(delr));
-					lastord = ord;
-					if(appendalways || !t.internalGetParentRelationList().contains(rel)) {
-						t.internalGetParentRelationList().add(rel);
-						fkt.internalGetChildRelationList().add(rel);
-					}
-				}
-
-				//-- Add the relation fields.
-				if(rel == null)
-					throw new IllegalStateException("Logic error");
-				if(name != null)
-					rel.setName(name);
-				rel.addPair(pkc, fkc);
-			}
-		} finally {
-			try {
-				if(rs != null)
-					rs.close();
-			} catch(Exception x) {
-				// ignore
+				lastord = ord;
+				current.add(new ExportedKeyColumn(
+					rs.getString("FKTABLE_SCHEM"),
+					rs.getString("FKTABLE_NAME"),
+					rs.getString("FKCOLUMN_NAME"),
+					rs.getString("PKCOLUMN_NAME"),
+					rs.getString("FK_NAME"),
+					rs.getInt("UPDATE_RULE"),
+					rs.getInt("DELETE_RULE")
+				));
 			}
 		}
+		return keyList;
+	}
+
+	/**
+	 * Creates the relation for a single foreign key, or returns null (after reporting a warning)
+	 * when the child schema, child table or any of the columns is not part of what was reversed.
+	 */
+	@Nullable
+	private DbRelation createRelation(@NonNull DbTable t, @NonNull List<ExportedKeyColumn> key, @NonNull Function<String, DbSchema> fkSchemaFinder) {
+		ExportedKeyColumn first = key.get(0);
+		String what = "relation " + first.fkName() + " (" + first.fkSchemaName() + "." + first.fkTableName() + " >- " + t.getSchema().getName() + "." + t.getName() + ")";
+		DbSchema fkSchema = fkSchemaFinder.apply(first.fkSchemaName());
+		if(null == fkSchema) {
+			report(ReverserOption.ReverseRelations, ProgressType.Warning, "Skipping " + what + ": schema '" + first.fkSchemaName() + "' is not reversed");
+			return null;
+		}
+		DbTable fkt = fkSchema.findTable(first.fkTableName());
+		if(null == fkt) {
+			report(ReverserOption.ReverseRelations, ProgressType.Warning, "Skipping " + what + ": table '" + first.fkTableName() + "' is not reversed");
+			return null;
+		}
+
+		DbRelation rel = new DbRelation(t, fkt, decodeUpdateInt(first.updateRule()), decodeUpdateInt(first.deleteRule()));
+		for(ExportedKeyColumn kc : key) {
+			DbColumn pkc = t.findColumn(kc.pkColumnName());
+			DbColumn fkc = fkt.findColumn(kc.fkColumnName());
+			if(null == pkc || null == fkc) {
+				String missing = null == pkc ? t.getName() + "." + kc.pkColumnName() : fkt.getName() + "." + kc.fkColumnName();
+				report(ReverserOption.ReverseRelations, ProgressType.Warning, "Skipping " + what + ": column " + missing + " is not known (no access?)");
+				return null;
+			}
+			rel.addPair(pkc, fkc);
+			String fkName = kc.fkName();
+			if(fkName != null && !fkName.isEmpty())
+				rel.setName(fkName);
+		}
+		return rel;
+	}
+
+	private void addParentRelation(@NonNull DbTable t, @NonNull DbRelation rel, boolean appendalways) {
+		if(appendalways || !t.internalGetParentRelationList().contains(rel)) {
+			t.internalGetParentRelationList().add(rel);
+			rel.getChild().internalGetChildRelationList().add(rel);
+		}
+	}
+
+	/**
+	 * A single column pair of a foreign key, as returned by getExportedKeys().
+	 */
+	private record ExportedKeyColumn(String fkSchemaName, String fkTableName, String fkColumnName, String pkColumnName, @Nullable String fkName, int updateRule, int deleteRule) {
 	}
 
 	protected RelationUpdateAction decodeUpdateInt(int code) {
@@ -755,59 +780,10 @@ public class JDBCReverser implements Reverser {
 		if(!hasOption(ReverserOption.ReverseRelations)) {
 			return;
 		}
-
-		ResultSet rs = null;
-		try {
-			String name = null;
-			rs = dbc.getMetaData().getExportedKeys(t.getSchema().getInternalCatalogName(), t.getSchema().getInternalSchemaName(), t.getName());
-			int lastord = -1;
-			DbRelation rel = null;
-			while(rs.next()) {
-				recordLoaded();
-				String fktname = rs.getString("FKTABLE_NAME");
-				String pktname = rs.getString("PKTABLE_NAME");
-				String fkcname = rs.getString("FKCOLUMN_NAME");
-				String pkcname = rs.getString("PKCOLUMN_NAME");
-				String fkname = rs.getString("FK_NAME");
-				if(fkname != null && !fkname.isEmpty())
-					name = fkname;
-				int ord = rs.getInt("KEY_SEQ");
-				if(!pktname.equals(t.getName()))
-					throw new IllegalStateException("JDBC driver trouble: getExportedKeys returned key from table " + pktname + " while asking for table " + t.getName());
-
-				int updr = rs.getInt("UPDATE_RULE");
-				int delr = rs.getInt("DELETE_RULE");
-
-				//-- Find FK table and column and PK column referred to
-				DbTable fkt = t.getSchema().getTable(fktname);
-				DbColumn fkc = fkt.getColumn(fkcname);
-				DbColumn pkc = t.getColumn(pkcname);
-
-				//-- If this is a new sequence start a new relation else add to current,
-				if(lastord == -1 || ord <= lastord) {
-					//-- New relation.
-					rel = new DbRelation(t, fkt, decodeUpdateInt(updr), decodeUpdateInt(delr));
-					lastord = ord;
-					if(!t.internalGetParentRelationList().contains(rel)) {
-						t.internalGetParentRelationList().add(rel);
-						fkt.internalGetChildRelationList().add(rel);
-					}
-				}
-
-				//-- Add the relation fields.
-				if(rel == null)
-					throw new IllegalStateException("Logic error");
-				if(name != null)
-					rel.setName(name);
-				rel.addPair(pkc, fkc);
-			}
-		} finally {
-			try {
-				if(rs != null)
-					rs.close();
-			} catch(Exception x) {
-				// ignore
-			}
+		for(List<ExportedKeyColumn> key : loadExportedKeys(dbc, t)) {
+			DbRelation rel = createRelation(t, key, schemaName -> t.getSchema());
+			if(null != rel)
+				addParentRelation(t, rel, false);
 		}
 	}
 
