@@ -390,8 +390,19 @@ public class OracleReverser extends JDBCReverser {
 		}
 	}
 
+	/**
+	 * Get the columns of one side of a relation, in constraint order. Returns null, after reporting
+	 * a warning, when the schema, table or a column is not part of what was reversed, or when the
+	 * table is not accessible to the current user.
+	 */
 	@Nullable
-	private List<DbColumn> getRelationColumns(@NonNull Connection dbc, @NonNull DbSchema schema, @NonNull String owner, @NonNull String constraintName) throws Exception {
+	private List<DbColumn> findRelationColumns(@NonNull Connection dbc, @NonNull String owner, @NonNull String constraintName) throws Exception {
+		DbSchema schema = findSchema(owner);
+		if(null == schema) {
+			report(ReverserOption.ReverseRelations, ProgressType.Warning, "Schema " + owner + " of constraint " + constraintName + " is not reversed");
+			return null;
+		}
+
 		PreparedStatement ps = null;
 		ResultSet rs = null;
 		List<DbColumn> res = new ArrayList<>();
@@ -405,16 +416,22 @@ public class OracleReverser extends JDBCReverser {
 				String tn = rs.getString(2);
 				DbTable tbl = schema.findTable(tn);
 				if(null == tbl) {
-					report(ReverserOption.ReverseRelations, ProgressType.Error, "Can't find table " + tn + " in schema " + owner + " for constraint " + constraintName);
+					report(ReverserOption.ReverseRelations, ProgressType.Warning, "Can't find table " + tn + " in schema " + owner + " for constraint " + constraintName);
 					return null;
 				}
 				DbColumn col = tbl.findColumn(cn);
 				if(null == col) {
-					report(ReverserOption.ReverseRelations, ProgressType.Error, "Can't find column " + tn + "." + cn + " in schema " + owner + " for constraint " + constraintName);
+					report(ReverserOption.ReverseRelations, ProgressType.Warning, "Can't find column " + tn + "." + cn + " in schema " + owner + " for constraint " + constraintName);
 					return null;
 				}
 
 				res.add(col);
+			}
+
+			//-- ALL_CONSTRAINTS shows a foreign key to a table we have no rights on, but ALL_CONS_COLUMNS does not show that table's columns.
+			if(res.isEmpty()) {
+				report(ReverserOption.ReverseRelations, ProgressType.Warning, "No columns visible for constraint " + owner + "." + constraintName + " (no access to its table?)");
+				return null;
 			}
 			return res;
 		} finally {
@@ -437,11 +454,11 @@ public class OracleReverser extends JDBCReverser {
 		if(list.isEmpty())
 			return;
 		for(Cons c : list) {
-			List<DbColumn> childColumns = getRelationColumns(dbc, table.getSchema(), c.m_owner, c.m_name);                            // Get all columns in the FK part
-			List<DbColumn> parentColumns = getRelationColumns(dbc, table.getSchema(), c.m_remoteOwner, c.m_remoteConstraint);        // Get all columns in the PK part
+			List<DbColumn> childColumns = findRelationColumns(dbc, c.m_owner, c.m_name);                        // Get all columns in the FK part
+			List<DbColumn> parentColumns = findRelationColumns(dbc, c.m_remoteOwner, c.m_remoteConstraint);     // Get all columns in the PK part
 			if(null == childColumns || null == parentColumns) {
-				report(ReverserOption.ReverseRelations, ProgressType.Error, "Could not reverse relation " + c.m_owner + "." + c.m_name + " ");
-				return;
+				report(ReverserOption.ReverseRelations, ProgressType.Warning, "Skipping relation " + c.m_owner + "." + c.m_name);
+				continue;
 			}
 
 			DbRelation rel = createRelation(c.m_owner, c.m_name, parentColumns, childColumns);
