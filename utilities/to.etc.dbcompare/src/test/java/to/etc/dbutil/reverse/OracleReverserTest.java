@@ -17,21 +17,25 @@ import java.sql.ResultSet;
 import java.sql.Types;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
 /**
- * Tests how the Oracle reverser handles foreign keys whose parent is in another schema, or is not
- * accessible. The Oracle dictionary is faked: the test only defines what ALL_CONSTRAINTS and
+ * Tests how the Oracle reverser handles foreign keys whose parent is in another schema or is not
+ * accessible, and tables with the same name in different schemas. The Oracle dictionary is faked: the test only defines what ALL_CONSTRAINTS and
  * ALL_CONS_COLUMNS return.
  */
-final public class OracleReverserRelationTest {
+final public class OracleReverserTest {
 	/** The rows of ALL_CONSTRAINTS for the child table: name, owner, table, r_owner, r_constraint_name, delete_rule */
 	private final List<List<String>> m_constraintList = new ArrayList<>();
 
 	/** The rows of ALL_CONS_COLUMNS by owner.constraint: column_name, table_name */
 	private final Map<String, List<List<String>>> m_columnMap = new HashMap<>();
+
+	/** The rows of ALL_TAB_COLUMNS, in the order of the query */
+	private final List<List<String>> m_tableColumnList = new ArrayList<>();
 
 	private final Map<String, DbSchema> m_schemaMap = new HashMap<>();
 
@@ -98,6 +102,45 @@ final public class OracleReverserRelationTest {
 		Assert.assertThrows(IllegalStateException.class, () -> m_reverser.reverseChildRelations(m_connection, m_child));
 	}
 
+	@Test
+	public void reversingAllRelationsUsesTheRealChild() throws Exception {
+		DbTable parent = createTable("OTHER", "PARENT", "ID", "A_ID"); // Has a column with the same name as the foreign key column
+		addForeignKey("FK_OTHER", "A_ID", "OTHER", "PK_PARENT");
+		m_columnMap.put("OTHER.PK_PARENT", List.of(List.of("ID", "PARENT")));
+
+		m_reverser.reverseRelations(m_connection, new HashSet<>(m_schemaMap.values()));
+
+		DbRelation relation = getOnlyRelation();
+		Assert.assertSame(parent, relation.getParent());
+		Assert.assertSame(m_child, relation.getChild());
+		Assert.assertEquals(List.of(relation), parent.getParentRelationList());
+		Assert.assertTrue(parent.getChildRelationList().isEmpty());
+	}
+
+	@Test
+	public void columnsOfSameNamedTablesStayInTheirOwnSchema() throws Exception {
+		DbTable first = createTable("APP", "PARENT");
+		DbTable second = createTable("OTHER", "PARENT");
+		addTableColumn("APP", "PARENT", "ID");
+		addTableColumn("APP", "PARENT", "NAME");
+		addTableColumn("OTHER", "PARENT", "ID");
+		addTableColumn("OTHER", "PARENT", "CODE");
+
+		m_reverser.reverseColumns(m_connection, new HashSet<>(m_schemaMap.values()));
+
+		Assert.assertEquals(List.of("ID", "NAME"), getColumnNames(first));
+		Assert.assertEquals(List.of("ID", "CODE"), getColumnNames(second));
+	}
+
+	@NonNull
+	private static List<String> getColumnNames(DbTable table) {
+		return table.getColumnList().stream().map(DbColumn::getName).toList();
+	}
+
+	private void addTableColumn(String owner, String table, String column) {
+		m_tableColumnList.add(List.of(owner, table, column, "NUMBER", "", "", "N", "", "", "", ""));
+	}
+
 	@NonNull
 	private DbRelation getOnlyRelation() {
 		List<DbRelation> list = m_child.internalGetChildRelationList();
@@ -143,9 +186,24 @@ final public class OracleReverserRelationTest {
 				case "executeQuery":
 					if(sql.contains("all_cons_columns"))
 						return createResultSet(m_columnMap.getOrDefault(parameterMap.get(1) + "." + parameterMap.get(2), List.of()));
-					return createResultSet(m_constraintList);
+					if(sql.contains("all_tab_columns"))
+						return createResultSet(m_tableColumnList);
+					boolean asParent = sql.contains("all_constraints b");
+					return createResultSet(m_constraintList.stream()
+						.filter(row -> isConstraintOf(row, asParent, parameterMap.get(1), parameterMap.get(2)))
+						.toList());
 			}
 		});
+	}
+
+	/**
+	 * Does what the where clause on ALL_CONSTRAINTS does: match either the child table or the table of the referred constraint.
+	 */
+	private boolean isConstraintOf(List<String> row, boolean asParent, Object tableName, Object owner) {
+		if(!asParent)
+			return row.get(2).equals(tableName) && row.get(1).equals(owner);
+		List<List<String>> parentColumns = m_columnMap.getOrDefault(row.get(3) + "." + row.get(4), List.of());
+		return row.get(3).equals(owner) && !parentColumns.isEmpty() && parentColumns.get(0).get(1).equals(tableName);
 	}
 
 	@NonNull
@@ -157,6 +215,10 @@ final public class OracleReverserRelationTest {
 					return null;
 				case "next":
 					return ++current[0] < rowList.size();
+				case "getInt":
+					return 0;
+				case "wasNull":
+					return false;
 				case "getString":
 					return rowList.get(current[0]).get((Integer) args[0] - 1);
 			}

@@ -131,12 +131,13 @@ public class OracleReverser extends JDBCReverser {
 				"select c.owner, c.table_name,c.column_name,c.data_type,c.data_precision,c.data_scale,c.nullable,c.column_id,c.char_length,c.char_used, r.comments"
 					+ " from all_tab_columns c left outer join all_col_comments r"
 					+ " on c.owner=r.owner and c.table_name=r.table_name and c.column_name=r.column_name"
-					+ " where 1=1 " + extrawhere + " order by c.table_name, c.column_id"
+					+ " where 1=1 " + extrawhere + " order by c.owner, c.table_name, c.column_id"
 			);
 			if(null != tablename)
 				ps.setString(1, tablename);
 			rs = ps.executeQuery();
 			String last = "";
+			DbSchema lastSchema = null;
 			DbTable t = null;
 			while(rs.next()) {
 				int i = 1;
@@ -165,10 +166,11 @@ public class OracleReverser extends JDBCReverser {
 				s = rs.getString(i++);
 				String remark = rs.getString(i++);
 
-				if(!last.equals(tn)) {
+				if(schema != lastSchema || !last.equals(tn)) {
 					//-- New table. Lookkitup
 					t = schema.findTable(tn);
 					last = tn;
+					lastSchema = schema;
 					if(t != null) {
 						unusedTableSet.remove(t);
 						columnList = new ArrayList<>();
@@ -487,100 +489,13 @@ public class OracleReverser extends JDBCReverser {
 	}
 
 	/**
-	 * Override because the stupid Oracle driver does not report a constraint name.
+	 * Override because the stupid Oracle driver does not report a constraint name. This adds all
+	 * relations that the table is the parent in; the child side of each is filled at the same time.
 	 */
 	@Override
 	protected void reverseRelations(@NonNull Connection dbc, DbTable t) throws Exception {
-		PreparedStatement ps = null;
-		ResultSet rs = null;
-		PreparedStatement ps2 = null;
-		ResultSet rs2 = null;
-
-		List<Cons> list = getRelationConstraints(dbc, t, true);
-		if(list.isEmpty())
-			return;
-		try {
-
-			/*
-			 * Handle every relation found by locating the matching columns from each table
-			 */
-			ps = dbc.prepareStatement("select column_name from all_cons_columns where owner=? and constraint_name=? order by position");
-			ps2 = dbc.prepareStatement("select column_name, table_name from all_cons_columns where owner=? and constraint_name=? order by position");
-			for(Cons sp : list) {
-				DbRelation rel = null;
-				//-- Prepare FK part,
-				ps.setString(1, t.getSchema().getName());
-				ps.setString(2, sp.m_name);
-				rs = ps.executeQuery();
-
-				//-- Prepare PK part,
-				ps2.setString(1, sp.m_remoteOwner);
-				ps2.setString(2, sp.m_remoteConstraint); // Constraint name on the other side
-				rs2 = ps2.executeQuery();
-				DbTable pt = null;
-
-				while(rs.next()) {
-					String cn = rs.getString(1);
-					DbColumn fkc = t.findColumn(cn);
-					if(fkc == null) {
-						report(ReverserOption.ReverseRelations, ProgressType.Error, "Unknown column " + cn + " in table " + t + " for foreign key constraint " + sp.m_name);
-					} else {
-
-						//-- We must have a matching column on the other (PK) side,
-						if(!rs2.next()) {
-							report(ReverserOption.ReverseRelations, ProgressType.Error, "Unmatched column " + cn + " in PK table for foreign key constraint " + sp.m_name);
-						} else {
-							String pkcn = rs2.getString(1);
-							if(pt == null) {
-								String pktn = rs2.getString(2);
-								pt = t.getSchema().findTable(pktn);
-								if(pt == null) {
-									report(ReverserOption.ReverseRelations, ProgressType.Error, "Can't find table for PK " + pktn + " in PK table for foreign key constraint " + sp.m_name);
-								} else {
-									if(rel == null) {
-										//-- Create the relation too.
-										rel = new DbRelation(pt, t, RelationUpdateAction.None, RelationUpdateAction.None);        // FIXME Need to find cascade rule
-										rel.setName(sp.m_name);
-										pt.getParentRelationList().add(rel);
-										t.getChildRelationList().add(rel);
-									}
-									DbColumn pkc = pt.findColumn(pkcn);
-									if(pkc == null) {
-										report(ReverserOption.ReverseRelations, ProgressType.Error, "Unknown column " + pkcn + " in PK table " + pt + " for foreign key constraint " + sp.m_name);
-									} else if(null != rel) {
-										rel.addPair(pkc, fkc);
-									}
-								}
-
-							}
-						}
-					}
-				}
-				rs.close();
-				rs2.close();
-			}
-		} finally {
-			try {
-				if(rs != null)
-					rs.close();
-			} catch(Exception x) {
-			}
-			try {
-				if(ps != null)
-					ps.close();
-			} catch(Exception x) {
-			}
-			try {
-				if(rs2 != null)
-					rs2.close();
-			} catch(Exception x) {
-			}
-			try {
-				if(ps2 != null)
-					ps2.close();
-			} catch(Exception x) {
-			}
-		}
+		reverseRelation(dbc, t, true);
+		t.markRelationsInitialized();
 	}
 
 	/*--------------------------------------------------------------*/
