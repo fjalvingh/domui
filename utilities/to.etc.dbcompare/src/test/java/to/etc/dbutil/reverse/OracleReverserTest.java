@@ -132,6 +132,27 @@ final public class OracleReverserTest {
 		Assert.assertEquals(List.of("ID", "CODE"), getColumnNames(second));
 	}
 
+	@Test
+	public void loadingColumnsOfOneTableLeavesOtherTablesAlone() throws Exception {
+		DbTable first = createTable("APP", "FIRST");
+		DbTable other = createTable("APP", "OTHER", "ID");
+		addTableColumn("APP", "FIRST", "NAME");
+
+		m_reverser.reverseColumns(m_connection, first);
+
+		Assert.assertEquals(List.of("NAME"), getColumnNames(first));
+		Assert.assertEquals(List.of("ID"), getColumnNames(other));
+	}
+
+	@Test
+	public void loadingColumnsOfTableWithoutVisibleColumnsMakesItEmpty() throws Exception {
+		DbTable table = createTable("APP", "FIRST", "OLD");
+
+		m_reverser.reverseColumns(m_connection, table);
+
+		Assert.assertTrue(table.getColumnList().isEmpty());
+	}
+
 	@NonNull
 	private static List<String> getColumnNames(DbTable table) {
 		return table.getColumnList().stream().map(DbColumn::getName).toList();

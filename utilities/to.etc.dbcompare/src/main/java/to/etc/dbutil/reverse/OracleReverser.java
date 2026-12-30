@@ -120,9 +120,13 @@ public class OracleReverser extends JDBCReverser {
 		List<DbColumn> columnList = new ArrayList<>();
 		Map<String, DbColumn> columnMap = new HashMap<>();
 
+		//-- The tables we are loading columns for; when loading a single table the others must be left alone.
 		Set<DbTable> unusedTableSet = new HashSet<>();
 		for(DbSchema schema : schemaSet) {
-			unusedTableSet.addAll(schema.getTables());
+			for(DbTable table : schema.getTables()) {
+				if(tablename == null || tablename.equals(table.getName()))
+					unusedTableSet.add(table);
+			}
 		}
 
 		try {
@@ -214,7 +218,7 @@ public class OracleReverser extends JDBCReverser {
 				c.setComment(remark);
 			}
 
-			//-- Always initialize all remaining tables
+			//-- Always initialize all remaining tables that we were asked to load
 			for(DbTable tbl : unusedTableSet) {
 				tbl.initializeColumns(new ArrayList<>(), new HashMap<>());            // Empty column set
 			}
