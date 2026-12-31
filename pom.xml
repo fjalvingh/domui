@@ -89,7 +89,7 @@
 
         <!-- JDK properties -->
         <jdk.version>21</jdk.version>
-        <ecj.version>3.36.0</ecj.version>
+        <ecj.version>3.47.0</ecj.version>
         <kotlin.version>2.2.20</kotlin.version>
         <kotlin.compiler.jvmTarget>21</kotlin.compiler.jvmTarget>
         <!-- Compile Kotlin through the shared Kotlin daemon (the default since Kotlin 2.2): in-process compilation starts a cold

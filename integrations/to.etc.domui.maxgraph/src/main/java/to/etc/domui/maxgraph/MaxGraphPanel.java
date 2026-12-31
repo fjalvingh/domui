@@ -37,6 +37,7 @@ import java.util.HashMap;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 
 /**
@@ -275,7 +276,7 @@ public class MaxGraphPanel extends Div implements IComponentJsonProvider {
 			String fileName = command.fileName();
 			if(null == fileName) {
 				b.append("DomUIMaxGraph.exportImage('").append(getActualID()).append("',{token:'")
-					.append(command.token()).append("',format:'").append(command.format().getName())
+					.append(Objects.requireNonNull(command.token())).append("',format:'").append(command.format().getName())
 					.append("',scale:").append(Double.toString(command.scale())).append("})");
 			} else {
 				b.append("DomUIMaxGraph.download('").append(getActualID()).append("',{format:'")
